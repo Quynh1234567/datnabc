@@ -1,0 +1,127 @@
+GowinSynthesis start
+Running parser ...
+Analyzing Verilog file 'C:\Users\DELL\Downloads\hs_scene_fast_LED\src\hs_demo_top.v'
+Analyzing Verilog file 'C:\Users\DELL\Downloads\hs_scene_fast_LED\src\hs_deriv.v'
+Analyzing included file 'C:\Users\DELL\Downloads\hs_scene_fast_LED\src\hs_params.vh'("C:\Users\DELL\Downloads\hs_scene_fast_LED\src\hs_deriv.v":35)
+Back to file 'C:\Users\DELL\Downloads\hs_scene_fast_LED\src\hs_deriv.v'("C:\Users\DELL\Downloads\hs_scene_fast_LED\src\hs_deriv.v":35)
+Analyzing Verilog file 'C:\Users\DELL\Downloads\hs_scene_fast_LED\src\hs_div_pipe.v'
+Analyzing Verilog file 'C:\Users\DELL\Downloads\hs_scene_fast_LED\src\hs_feat.v'
+Analyzing included file 'C:\Users\DELL\Downloads\hs_scene_fast_LED\src\hs_params.vh'("C:\Users\DELL\Downloads\hs_scene_fast_LED\src\hs_feat.v":42)
+Back to file 'C:\Users\DELL\Downloads\hs_scene_fast_LED\src\hs_feat.v'("C:\Users\DELL\Downloads\hs_scene_fast_LED\src\hs_feat.v":42)
+Analyzing Verilog file 'C:\Users\DELL\Downloads\hs_scene_fast_LED\src\hs_isqrt_pipe.v'
+Analyzing Verilog file 'C:\Users\DELL\Downloads\hs_scene_fast_LED\src\hs_iter.v'
+Analyzing included file 'C:\Users\DELL\Downloads\hs_scene_fast_LED\src\hs_params.vh'("C:\Users\DELL\Downloads\hs_scene_fast_LED\src\hs_iter.v":42)
+Back to file 'C:\Users\DELL\Downloads\hs_scene_fast_LED\src\hs_iter.v'("C:\Users\DELL\Downloads\hs_scene_fast_LED\src\hs_iter.v":42)
+Analyzing Verilog file 'C:\Users\DELL\Downloads\hs_scene_fast_LED\src\hs_uv_ram.v'
+Analyzing Verilog file 'C:\Users\DELL\Downloads\hs_scene_fast_LED\src\ocsvm_core.v'
+Analyzing included file 'C:\Users\DELL\Downloads\hs_scene_fast_LED\src\ocsvm_params.vh'("C:\Users\DELL\Downloads\hs_scene_fast_LED\src\ocsvm_core.v":36)
+Back to file 'C:\Users\DELL\Downloads\hs_scene_fast_LED\src\ocsvm_core.v'("C:\Users\DELL\Downloads\hs_scene_fast_LED\src\ocsvm_core.v":36)
+Analyzing Verilog file 'C:\Users\DELL\Downloads\hs_scene_fast_LED\src\hs_engine_sd.v'
+Analyzing included file 'C:\Users\DELL\Downloads\hs_scene_fast_LED\src\hs_params.vh'("C:\Users\DELL\Downloads\hs_scene_fast_LED\src\hs_engine_sd.v":35)
+Back to file 'C:\Users\DELL\Downloads\hs_scene_fast_LED\src\hs_engine_sd.v'("C:\Users\DELL\Downloads\hs_scene_fast_LED\src\hs_engine_sd.v":35)
+Analyzing Verilog file 'C:\Users\DELL\Downloads\hs_scene_fast_LED\src\hs_img_reader.v'
+Analyzing Verilog file 'C:\Users\DELL\Downloads\hs_scene_fast_LED\src\hs_pll.v'
+Analyzing Verilog file 'C:\Users\DELL\Downloads\hs_scene_fast_LED\src\hs_system_top.v'
+Analyzing Verilog file 'C:\Users\DELL\Downloads\hs_scene_fast_LED\src\sdram_arb.v'
+Analyzing Verilog file 'C:\Users\DELL\Downloads\hs_scene_fast_LED\src\spi_frame_rx.v'
+Analyzing Verilog file 'C:\Users\DELL\Downloads\hs_scene_fast_LED\src\sdram.v'
+Analyzing Verilog file 'C:\Users\DELL\Downloads\hs_scene_fast_LED\src\uart_tx.v'
+Compiling module 'hs_demo_top'("C:\Users\DELL\Downloads\hs_scene_fast_LED\src\hs_demo_top.v":2)
+Compiling module 'hs_system_top(CLK_HZ=63000000,DUMP_Z=1)'("C:\Users\DELL\Downloads\hs_scene_fast_LED\src\hs_system_top.v":19)
+Extracting RAM for identifier 'zbuf'("C:\Users\DELL\Downloads\hs_scene_fast_LED\src\hs_system_top.v":187)
+Compiling module 'hs_pll(IDIV_SEL=2,FBDIV_SEL=6)'("C:\Users\DELL\Downloads\hs_scene_fast_LED\src\hs_pll.v":8)
+Compiling module 'sdram(FREQ=63000000)'("C:\Users\DELL\Downloads\hs_scene_fast_LED\src\sdram.v":27)
+WARN  (EX3791) : Expression size 16 truncated to fit in target size 15("C:\Users\DELL\Downloads\hs_scene_fast_LED\src\sdram.v":253)
+Compiling module 'sdram_arb'("C:\Users\DELL\Downloads\hs_scene_fast_LED\src\sdram_arb.v":12)
+Compiling module 'spi_frame_rx'("C:\Users\DELL\Downloads\hs_scene_fast_LED\src\spi_frame_rx.v":10)
+Extracting RAM for identifier 'fifo'("C:\Users\DELL\Downloads\hs_scene_fast_LED\src\spi_frame_rx.v":72)
+WARN  (EX3791) : Expression size 32 truncated to fit in target size 6("C:\Users\DELL\Downloads\hs_scene_fast_LED\src\spi_frame_rx.v":131)
+WARN  (EX3073) : Port 'dbg_we' remains unconnected for this instance("C:\Users\DELL\Downloads\hs_scene_fast_LED\src\hs_engine_sd.v":53)
+Compiling module 'hs_engine_sd'("C:\Users\DELL\Downloads\hs_scene_fast_LED\src\hs_engine_sd.v":10)
+Compiling module 'hs_img_reader'("C:\Users\DELL\Downloads\hs_scene_fast_LED\src\hs_img_reader.v":8)
+Extracting RAM for identifier 'mem'("C:\Users\DELL\Downloads\hs_scene_fast_LED\src\hs_img_reader.v":33)
+WARN  (EX3791) : Expression size 32 truncated to fit in target size 7("C:\Users\DELL\Downloads\hs_scene_fast_LED\src\hs_img_reader.v":80)
+Compiling module 'hs_deriv'("C:\Users\DELL\Downloads\hs_scene_fast_LED\src\hs_deriv.v":19)
+Extracting RAM for identifier 'rb0'("C:\Users\DELL\Downloads\hs_scene_fast_LED\src\hs_deriv.v":41)
+Extracting RAM for identifier 'rb1'("C:\Users\DELL\Downloads\hs_scene_fast_LED\src\hs_deriv.v":42)
+WARN  (EX3791) : Expression size 11 truncated to fit in target size 10("C:\Users\DELL\Downloads\hs_scene_fast_LED\src\hs_deriv.v":131)
+WARN  (EX3791) : Expression size 11 truncated to fit in target size 10("C:\Users\DELL\Downloads\hs_scene_fast_LED\src\hs_deriv.v":132)
+WARN  (EX3791) : Expression size 22 truncated to fit in target size 21("C:\Users\DELL\Downloads\hs_scene_fast_LED\src\hs_deriv.v":146)
+Compiling module 'hs_div_pipe'("C:\Users\DELL\Downloads\hs_scene_fast_LED\src\hs_div_pipe.v":12)
+Compiling module 'hs_iter(NIT=64)'("C:\Users\DELL\Downloads\hs_scene_fast_LED\src\hs_iter.v":22)
+Extracting RAM for identifier 'rb0'("C:\Users\DELL\Downloads\hs_scene_fast_LED\src\hs_iter.v":62)
+Extracting RAM for identifier 'rb1'("C:\Users\DELL\Downloads\hs_scene_fast_LED\src\hs_iter.v":63)
+Extracting RAM for identifier 'rb2'("C:\Users\DELL\Downloads\hs_scene_fast_LED\src\hs_iter.v":64)
+Extracting RAM for identifier 'rb3'("C:\Users\DELL\Downloads\hs_scene_fast_LED\src\hs_iter.v":65)
+Compiling module 'hs_uv_ram'("C:\Users\DELL\Downloads\hs_scene_fast_LED\src\hs_uv_ram.v":11)
+Extracting RAM for identifier 'm0'("C:\Users\DELL\Downloads\hs_scene_fast_LED\src\hs_uv_ram.v":39)
+Extracting RAM for identifier 'm1'("C:\Users\DELL\Downloads\hs_scene_fast_LED\src\hs_uv_ram.v":40)
+Extracting RAM for identifier 'm2'("C:\Users\DELL\Downloads\hs_scene_fast_LED\src\hs_uv_ram.v":41)
+Extracting RAM for identifier 'm0'("C:\Users\DELL\Downloads\hs_scene_fast_LED\src\hs_uv_ram.v":39)
+Extracting RAM for identifier 'm1'("C:\Users\DELL\Downloads\hs_scene_fast_LED\src\hs_uv_ram.v":40)
+Extracting RAM for identifier 'm2'("C:\Users\DELL\Downloads\hs_scene_fast_LED\src\hs_uv_ram.v":41)
+Extracting RAM for identifier 'm0'("C:\Users\DELL\Downloads\hs_scene_fast_LED\src\hs_uv_ram.v":39)
+Extracting RAM for identifier 'm1'("C:\Users\DELL\Downloads\hs_scene_fast_LED\src\hs_uv_ram.v":40)
+Extracting RAM for identifier 'm2'("C:\Users\DELL\Downloads\hs_scene_fast_LED\src\hs_uv_ram.v":41)
+Extracting RAM for identifier 'm0'("C:\Users\DELL\Downloads\hs_scene_fast_LED\src\hs_uv_ram.v":39)
+Extracting RAM for identifier 'm1'("C:\Users\DELL\Downloads\hs_scene_fast_LED\src\hs_uv_ram.v":40)
+Extracting RAM for identifier 'm2'("C:\Users\DELL\Downloads\hs_scene_fast_LED\src\hs_uv_ram.v":41)
+Extracting RAM for identifier 'm0'("C:\Users\DELL\Downloads\hs_scene_fast_LED\src\hs_uv_ram.v":39)
+Extracting RAM for identifier 'm1'("C:\Users\DELL\Downloads\hs_scene_fast_LED\src\hs_uv_ram.v":40)
+Extracting RAM for identifier 'm2'("C:\Users\DELL\Downloads\hs_scene_fast_LED\src\hs_uv_ram.v":41)
+Extracting RAM for identifier 'm0'("C:\Users\DELL\Downloads\hs_scene_fast_LED\src\hs_uv_ram.v":39)
+Extracting RAM for identifier 'm1'("C:\Users\DELL\Downloads\hs_scene_fast_LED\src\hs_uv_ram.v":40)
+Extracting RAM for identifier 'm2'("C:\Users\DELL\Downloads\hs_scene_fast_LED\src\hs_uv_ram.v":41)
+Extracting RAM for identifier 'm0'("C:\Users\DELL\Downloads\hs_scene_fast_LED\src\hs_uv_ram.v":39)
+Extracting RAM for identifier 'm1'("C:\Users\DELL\Downloads\hs_scene_fast_LED\src\hs_uv_ram.v":40)
+Extracting RAM for identifier 'm2'("C:\Users\DELL\Downloads\hs_scene_fast_LED\src\hs_uv_ram.v":41)
+Extracting RAM for identifier 'm0'("C:\Users\DELL\Downloads\hs_scene_fast_LED\src\hs_uv_ram.v":39)
+Extracting RAM for identifier 'm1'("C:\Users\DELL\Downloads\hs_scene_fast_LED\src\hs_uv_ram.v":40)
+Extracting RAM for identifier 'm2'("C:\Users\DELL\Downloads\hs_scene_fast_LED\src\hs_uv_ram.v":41)
+Extracting RAM for identifier 'm0'("C:\Users\DELL\Downloads\hs_scene_fast_LED\src\hs_uv_ram.v":39)
+Extracting RAM for identifier 'm1'("C:\Users\DELL\Downloads\hs_scene_fast_LED\src\hs_uv_ram.v":40)
+Extracting RAM for identifier 'm2'("C:\Users\DELL\Downloads\hs_scene_fast_LED\src\hs_uv_ram.v":41)
+Extracting RAM for identifier 'm0'("C:\Users\DELL\Downloads\hs_scene_fast_LED\src\hs_uv_ram.v":39)
+Extracting RAM for identifier 'm1'("C:\Users\DELL\Downloads\hs_scene_fast_LED\src\hs_uv_ram.v":40)
+Extracting RAM for identifier 'm2'("C:\Users\DELL\Downloads\hs_scene_fast_LED\src\hs_uv_ram.v":41)
+WARN  (EX3791) : Expression size 9 truncated to fit in target size 8("C:\Users\DELL\Downloads\hs_scene_fast_LED\src\hs_iter.v":143)
+WARN  (EX3791) : Expression size 16 truncated to fit in target size 15("C:\Users\DELL\Downloads\hs_scene_fast_LED\src\hs_iter.v":166)
+WARN  (EX3791) : Expression size 32 truncated to fit in target size 7("C:\Users\DELL\Downloads\hs_scene_fast_LED\src\hs_iter.v":167)
+WARN  (EX3791) : Expression size 32 truncated to fit in target size 15("C:\Users\DELL\Downloads\hs_scene_fast_LED\src\hs_iter.v":167)
+Compiling module 'hs_feat'("C:\Users\DELL\Downloads\hs_scene_fast_LED\src\hs_feat.v":15)
+Extracting RAM for identifier 'lut'("C:\Users\DELL\Downloads\hs_scene_fast_LED\src\hs_feat.v":45)
+Extracting RAM for identifier 'smean'("C:\Users\DELL\Downloads\hs_scene_fast_LED\src\hs_feat.v":46)
+Extracting RAM for identifier 'sinv'("C:\Users\DELL\Downloads\hs_scene_fast_LED\src\hs_feat.v":47)
+Compiling module 'hs_isqrt_pipe(SBW=4)'("C:\Users\DELL\Downloads\hs_scene_fast_LED\src\hs_isqrt_pipe.v":7)
+WARN  (EX3791) : Expression size 18 truncated to fit in target size 16("C:\Users\DELL\Downloads\hs_scene_fast_LED\src\hs_isqrt_pipe.v":35)
+WARN  (EX3791) : Expression size 16 truncated to fit in target size 11("C:\Users\DELL\Downloads\hs_scene_fast_LED\src\hs_feat.v":1787)
+WARN  (EX3791) : Expression size 27 truncated to fit in target size 11("C:\Users\DELL\Downloads\hs_scene_fast_LED\src\hs_feat.v":1789)
+Compiling module 'ocsvm_core'("C:\Users\DELL\Downloads\hs_scene_fast_LED\src\ocsvm_core.v":16)
+Extracting RAM for identifier 'sv_rom'("C:\Users\DELL\Downloads\hs_scene_fast_LED\src\ocsvm_core.v":50)
+Extracting RAM for identifier 'alpha_rom'("C:\Users\DELL\Downloads\hs_scene_fast_LED\src\ocsvm_core.v":51)
+Extracting RAM for identifier 'lut_rom'("C:\Users\DELL\Downloads\hs_scene_fast_LED\src\ocsvm_core.v":52)
+Extracting RAM for identifier 'xmem'("C:\Users\DELL\Downloads\hs_scene_fast_LED\src\ocsvm_core.v":53)
+Extracting RAM for identifier 'sq'("C:\Users\DELL\Downloads\hs_scene_fast_LED\src\ocsvm_core.v":1958)
+WARN  (EX3791) : Expression size 32 truncated to fit in target size 9("C:\Users\DELL\Downloads\hs_scene_fast_LED\src\hs_system_top.v":302)
+Compiling module 'uart_tx(CLKS_PER_BIT=546)'("C:\Users\DELL\Downloads\hs_scene_fast_LED\src\uart_tx.v":4)
+WARN  (EX3791) : Expression size 27 truncated to fit in target size 26("C:\Users\DELL\Downloads\hs_scene_fast_LED\src\hs_system_top.v":386)
+NOTE  (EX0101) : Current top module is "hs_demo_top"
+[5%] Running netlist conversion ...
+Running device independent optimization ...
+[10%] Optimizing Phase 0 completed
+[15%] Optimizing Phase 1 completed
+[25%] Optimizing Phase 2 completed
+Running inference ...
+[30%] Inferring Phase 0 completed
+[40%] Inferring Phase 1 completed
+[50%] Inferring Phase 2 completed
+[55%] Inferring Phase 3 completed
+Running technical mapping ...
+[60%] Tech-Mapping Phase 0 completed
+[65%] Tech-Mapping Phase 1 completed
+[75%] Tech-Mapping Phase 2 completed
+[80%] Tech-Mapping Phase 3 completed
+[90%] Tech-Mapping Phase 4 completed
+[95%] Generate netlist file "C:\Users\DELL\Downloads\hs_scene_fast_LED\impl\gwsynthesis\hs_demo.vg" completed
+[100%] Generate report file "C:\Users\DELL\Downloads\hs_scene_fast_LED\impl\gwsynthesis\hs_demo_syn.rpt.html" completed
+GowinSynthesis finish

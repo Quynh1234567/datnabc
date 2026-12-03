@@ -34,6 +34,14 @@ menu "Demo 1 (ĐATN) – camera → SPI → FPGA"
         int "Số khung bỏ lúc đầu"
         default 30
 
+    config PP_LOCK_AEC
+        bool "Khóa AEC/AGC/AWB sau khi camera tự chỉnh xong (chống chuyển động giả do đèn)"
+        default y
+    config PP_FLICKER_HZ
+        int "Tần số điện lưới để chống nhấp nháy (50 = VN, 0 = không làm tròn phơi sáng)"
+        depends on PP_LOCK_AEC
+        default 50
+
     config DEMO_SPI_SCLK
         int "GPIO SPI SCLK → FPGA chân 52"
         default 14

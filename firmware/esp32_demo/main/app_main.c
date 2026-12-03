@@ -45,6 +45,7 @@
 #include "board_pins.h"
 #include "frame_pacer.h"
 #include "ov5640_fps.h"
+#include "ov5640_lock.h"
 #include "preproc.h"
 #include "spi_link.h"
 
@@ -250,6 +251,11 @@ void app_main(void)
     s_y_off = detect_y_offset();
     uint8_t *gray = heap_caps_malloc(PP_PIX, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);   /* kênh Y tách ra */
     if (!gray) { printf("#INFO loi=khong_du_ram\n"); return; }
+#endif
+#ifdef CONFIG_PP_LOCK_AEC
+    /* Khóa AEC/AGC/AWB theo giá trị camera vừa tự chỉnh; phơi sáng làm tròn về bội số 10 ms (đèn 50 Hz)
+     * → độ sáng không đổi giữa các khung, giảm chuyển động giả cho Horn–Schunck */
+    ov5640_lock_exposure(CONFIG_PP_FLICKER_HZ, true, COLOR ? 2 : 1, COLOR ? s_y_off : 0);
 #endif
 
     uint8_t *smooth = heap_caps_malloc(PP_PIX, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);

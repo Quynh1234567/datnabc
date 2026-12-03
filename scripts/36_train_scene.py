@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""HUẤN LUYỆN LẠI VỚI DỮ LIỆU CẢNH THẬT (ghi bằng 29_record_scene.py) + so sánh với mô hình hiện tại.
+"""HUẤN LUYỆN LẠI VỚI DỮ LIỆU CẢNH THẬT (ghi bằng 33_record_scene.py) + so sánh với mô hình hiện tại.
 
     python scripts/36_train_scene.py --config configs/hw.yaml                     # IITB + cảnh thật
     python scripts/36_train_scene.py --config configs/hw.yaml --mode scene        # chỉ cảnh thật
@@ -81,7 +81,7 @@ def main():
     abn = load_dir(sd / "abnormal", not args.keep_sat) + load_dir(sd / "test" / "abnormal", not args.keep_sat)
     t_norm = load_dir(sd / "test" / "normal", not args.keep_sat)
     if not normal:
-        sys.exit(f"Chưa có dữ liệu bình thường trong {sd / 'normal'} – chạy 29_record_scene.py --label normal trước")
+        sys.exit(f"Chưa có dữ liệu bình thường trong {sd / 'normal'} – chạy 33_record_scene.py --label normal trước")
     tr_parts, ho_parts = [], []
     for p in normal:                                             # tách theo THỜI GIAN trong mỗi file
         k = int(round(len(p["X"]) * (1 - args.hold)))

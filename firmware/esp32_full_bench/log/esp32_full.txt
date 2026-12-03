@@ -1,0 +1,23 @@
+#INFO bench=full chip=ESP32-S3 cores=2 rev=2 cpu_mhz=240 case=case_01 n_iter=64 n_sv=114 dim=48 repeat=5
+#INFO sram_free=384900 sram_largest=319488 psram_free=8385720
+CHECK ocsvm_test: 50/50 vec-to khop diem Golden (12 bat thuong, 38 binh thuong)
+BENCH impl=c_int mem=sram stage=deriv us_min=10490.00 us_med=10490.00 us_max=11171.00
+BENCH impl=c_int mem=sram stage=iter us_min=879299.00 us_med=879299.00 us_max=879359.00
+BENCH impl=c_int mem=sram stage=feat us_min=10082.00 us_med=10082.00 us_max=10160.00
+BENCH impl=c_int mem=sram stage=ocsvm us_min=358.98 us_med=358.98 us_max=363.79
+BENCH impl=c_int mem=sram stage=chain us_min=901369.00 us_med=901370.00 us_max=901381.00
+CHECK mem=sram u_ok=1 v_ok=1 z_ok=1 f_ok=1 f_q=-1072890446 (Golden -1072890446) co=1 (Golden 1)
+BENCH impl=c_int mem=psram stage=deriv us_min=15490.00 us_med=15781.00 us_max=15781.00
+BENCH impl=c_int mem=psram stage=iter us_min=1181091.00 us_med=1181091.00 us_max=1181367.00
+BENCH impl=c_int mem=psram stage=feat us_min=11091.00 us_med=11091.00 us_max=11129.00
+BENCH impl=c_int mem=psram stage=ocsvm us_min=358.98 us_med=358.98 us_max=363.80
+BENCH impl=c_int mem=psram stage=chain us_min=1208811.00 us_med=1208811.00 us_max=1208813.00
+CHECK mem=psram u_ok=1 v_ok=1 z_ok=1 f_ok=1 f_q=-1072890446 (Golden -1072890446) co=1 (Golden 1)
+
+=== TOM TAT TOAN CHUOI (trung vi 5 lan, ESP32-S3 240 MHz, 1 loi, N = 64 vong, ca case_01, 114 SV) ===
+mem      DERIV ms   HS_ITER ms    FEAT ms     OCSVM ms     Tong4 ms     CHUOI ms
+sram        10.49        879.3     10.082       0.3590        900.2        901.4
+psram       15.78       1181.1     11.091       0.3590       1208.3       1208.8
+(Tong4 = cong 4 khoi do rieng; CHUOI = do lien mach 2 anh -> co, nhu ESP32 tu lam thay FPGA)
+KET LUAN: khop tung bit voi FPGA/Golden (u, v, z, f_q, co): sram=DAT psram=DAT ocsvm_test=DAT
+DONE

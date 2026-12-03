@@ -1,0 +1,388 @@
+--- a/hs_iter.v
++++ b/hs_iter.v
+@@ -69,20 +69,25 @@
+     reg [7:0]  pf_c, pf_wc;
+     reg [6:0]  pf_row;
+     reg [1:0]  pf_buf, pf_wbuf;
++    reg [14:0] pf_ptr;                // (tối ưu tần số) địa chỉ uv_ram tăng dần thay cho pf_row*W + pf_c
+     reg        pf_go;                 // xung yêu cầu
+     reg [6:0]  pf_go_row;
++    reg [14:0] pf_go_base;            // = pf_go_row * W, tính cùng lúc đặt pf_go
+     always @(posedge clk or negedge rst_n) begin
+         if (!rst_n) begin
+             pf_busy <= 1'b0; pf_wv <= 1'b0; pf_c <= 0; pf_wc <= 0; pf_row <= 0; pf_buf <= 0; pf_wbuf <= 0;
++            pf_ptr <= 0;
+             ram_re <= 1'b0; ram_ra <= 0;
+         end else begin
+             ram_re <= 1'b0;
+             pf_wv  <= 1'b0;
+             if (pf_go) begin
+                 pf_busy <= 1'b1; pf_c <= 0; pf_row <= pf_go_row; pf_buf <= pf_go_row[1:0];
++                pf_ptr  <= pf_go_base;
+             end else if (pf_busy) begin
+                 ram_re  <= 1'b1;
+-                ram_ra  <= pf_row * W + pf_c;
++                ram_ra  <= pf_ptr;
++                pf_ptr  <= pf_ptr + 1'b1;
+                 pf_wv   <= 1'b1; pf_wc <= pf_c; pf_wbuf <= pf_buf;
+                 if (pf_c == W - 1) pf_busy <= 1'b0;
+                 pf_c <= pf_c + 1'b1;
+@@ -107,27 +112,36 @@
+     end
+ 
+     // ================================================================ FSM quét
+-    localparam [2:0] S_IDLE = 3'd0, S_ROWWAIT = 3'd1, S_PRIME = 3'd2, S_ROW = 3'd3, S_DRAIN = 3'd4;
++    localparam [2:0] S_IDLE = 3'd0, S_ROWWAIT = 3'd1, S_PRIME = 3'd2, S_ROW = 3'd3, S_DRAIN = 3'd4,
++                     S_PRIME0 = 3'd5, S_PRIME1 = 3'd6;
+     reg [2:0]  st;
+     reg [6:0]  y;
+     reg [7:0]  x;
+     reg        first_iter, last_iter;
+     reg [3:0]  drain_cnt;
+ 
+-    // đọc không đồng bộ cả 4 bộ đệm ở cột rc
+-    wire [7:0]  rc  = (st == S_PRIME) ? 8'd0 : ((x >= W - 1) ? W - 1 : x + 1'b1);
+-    wire [25:0] q0 = rb0[rc], q1 = rb1[rc], q2 = rb2[rc], q3 = rb3[rc];
++    // (tối ưu tần số) đọc 4 bộ đệm ở địa chỉ THANH GHI ra_n, kết quả chốt vào qn_* (cột x+1).
++    // Bản cũ: x → x+1 → đọc bộ đệm → chọn hàng → cộng 4 số → thanh ghi, tất cả trong 1 chu kỳ.
++    reg  [7:0]  ra_n;                 // cột sẽ đọc vào qr* ở lần chốt kế tiếp (= x+3, kẹp)
++    reg  [1:0]  s_u, s_m, s_d;        // bộ đệm của hàng y−1, y, y+1 (đặt ở S_ROWWAIT)
++    wire [25:0] q0 = rb0[ra_n], q1 = rb1[ra_n], q2 = rb2[ra_n], q3 = rb3[ra_n];
+     function [25:0] pick; input [1:0] i; input [25:0] a0, a1, a2, a3;
+         begin case (i) 2'd0: pick = a0; 2'd1: pick = a1; 2'd2: pick = a2; default: pick = a3; endcase end
+     endfunction
+     wire [1:0]  iu = (y == 0)     ? y[1:0] : y[1:0] - 2'd1;
+     wire [1:0]  im = y[1:0];
+     wire [1:0]  id = (y == H - 1) ? y[1:0] : y[1:0] + 2'd1;
+-    wire [25:0] cu_r = pick(iu, q0, q1, q2, q3);              // cột rc của hàng y−1, y, y+1
+-    wire [25:0] cm_r = pick(im, q0, q1, q2, q3);
+-    wire [25:0] cd_r = pick(id, q0, q1, q2, q3);
+-    // thanh ghi cửa sổ: cột x−1 (L) và x (C) của 3 hàng
++    // tầng 2 của đường đọc: chốt nguyên 4 bộ đệm (qr*) rồi mới chọn hàng ở chu kỳ sau
++    reg  [25:0] qr0, qr1, qr2, qr3;
++    wire [25:0] rd_u = pick(s_u, qr0, qr1, qr2, qr3);          // cột đã chốt trong qr*, hàng y−1, y, y+1
++    wire [25:0] rd_m = pick(s_m, qr0, qr1, qr2, qr3);
++    wire [25:0] rd_d = pick(s_d, qr0, qr1, qr2, qr3);
++    // thanh ghi cửa sổ: cột x−1 (L), x (C) và x+1 (qn, kẹp ở x = 159) của 3 hàng
+     reg  [25:0] lu, lm, ld, cu, cm, cd;
++    reg  [25:0] qn_u, qn_m, qn_d;
++    wire [25:0] cu_r = qn_u, cm_r = qn_m, cd_r = qn_d;
++    wire [7:0]  ra_inc = (ra_n >= W - 1) ? W - 1 : ra_n + 1'b1;
++    reg  [14:0] pa;                   // địa chỉ y·W + x của điểm đang nhận (đếm tăng dần)
+ 
+     assign in_ready = (st == S_ROW);
+     wire fire = in_valid && in_ready;
+@@ -135,30 +149,53 @@
+     always @(posedge clk or negedge rst_n) begin
+         if (!rst_n) begin
+             st <= S_IDLE; y <= 0; x <= 0; iter <= 0; first_iter <= 1'b0; last_iter <= 1'b0;
+-            busy <= 1'b0; pf_go <= 1'b0; pf_go_row <= 0; drain_cnt <= 0;
++            busy <= 1'b0; pf_go <= 1'b0; pf_go_row <= 0; pf_go_base <= 0; drain_cnt <= 0;
+             lu <= 0; lm <= 0; ld <= 0; cu <= 0; cm <= 0; cd <= 0;
++            qn_u <= 0; qn_m <= 0; qn_d <= 0; ra_n <= 0; s_u <= 0; s_m <= 0; s_d <= 0; pa <= 0;
++            qr0 <= 0; qr1 <= 0; qr2 <= 0; qr3 <= 0;
+         end else begin
+             pf_go <= 1'b0;
+             case (st)
+             S_IDLE: if (start) begin
+                 busy <= 1'b1; y <= 0; iter <= 0; first_iter <= 1'b1; last_iter <= (NI == 1);
++                pa <= 0;
+                 st <= S_ROWWAIT;
+             end
+             S_ROWWAIT: if (pf_idle && !pf_go) begin
+                 // nạp trước hàng y+2 (hoặc hàng 0, 1 của vòng sau); vòng cuối thì không cần
+-                if (y + 2 < H)        begin pf_go <= 1'b1; pf_go_row <= y + 2'd2; end
+-                else if (!last_iter)  begin pf_go <= 1'b1; pf_go_row <= y + 2'd2 - H; end
++                if (y + 2 < H)        begin pf_go <= 1'b1; pf_go_row <= y + 2'd2;     pf_go_base <= (y + 2'd2) * W; end
++                else if (!last_iter)  begin pf_go <= 1'b1; pf_go_row <= y + 2'd2 - H; pf_go_base <= (y + 2'd2 - H) * W; end
++                s_u <= iu; s_m <= im; s_d <= id;
++                ra_n <= 8'd0;
++                st <= S_PRIME0;
++            end
++            S_PRIME0: begin                                    // đọc cột 0 → qr
++                qr0 <= q0; qr1 <= q1; qr2 <= q2; qr3 <= q3;
++                ra_n <= 8'd1;
++                st <= S_PRIME1;
++            end
++            S_PRIME1: begin                                    // cột 0 → qn, đọc cột 1 → qr
++                qn_u <= rd_u; qn_m <= rd_m; qn_d <= rd_d;
++                qr0 <= q0; qr1 <= q1; qr2 <= q2; qr3 <= q3;
++                ra_n <= 8'd2;
+                 st <= S_PRIME;
+             end
+-            S_PRIME: begin                                     // nạp cột 0 vào C
+-                cu <= cu_r; cm <= cm_r; cd <= cd_r;
+-                lu <= cu_r; lm <= cm_r; ld <= cd_r;
++            S_PRIME: begin                                     // cột 0 → C, cột 1 → qn, đọc cột 2 → qr
++                cu <= qn_u; cm <= qn_m; cd <= qn_d;
++                lu <= qn_u; lm <= qn_m; ld <= qn_d;
++                qn_u <= rd_u; qn_m <= rd_m; qn_d <= rd_d;
++                qr0 <= q0; qr1 <= q1; qr2 <= q2; qr3 <= q3;
++                ra_n <= 8'd3;
+                 x  <= 0;
+                 st <= S_ROW;
+             end
+             S_ROW: if (fire) begin
+                 lu <= cu; lm <= cm; ld <= cd;
+                 cu <= cu_r; cm <= cm_r; cd <= cd_r;            // cột x+1 (replicate ở x = 159)
++                qn_u <= rd_u; qn_m <= rd_m; qn_d <= rd_d;      // cột x+2 (kẹp)
++                qr0 <= q0; qr1 <= q1; qr2 <= q2; qr3 <= q3;    // cột x+3 (kẹp)
++                ra_n <= ra_inc;
++                pa <= (pa == W * H - 1) ? 15'd0 : pa + 1'b1;
+                 if (x == W - 1) begin
+                     if (y == H - 1) begin
+                         y <= 0;
+@@ -172,7 +209,7 @@
+             end
+             S_DRAIN: begin                                     // chờ pipeline ghi xong
+                 drain_cnt <= drain_cnt + 1'b1;
+-                if (drain_cnt == 4'd12) begin st <= S_IDLE; busy <= 1'b0; end
++                if (drain_cnt == 4'd14) begin st <= S_IDLE; busy <= 1'b0; end
+             end
+             default: st <= S_IDLE;
+             endcase
+@@ -204,18 +241,27 @@
+                 ev1 <= `V(cu) + `V(cd) + `V(wl_m) + `V(wr_m);
+                 cv1 <= `V(wl_u) + `V(wr_u) + `V(wl_d) + `V(wr_d);
+             end
+-            pk1 <= in_data; ad1 <= y * W + x; last1 <= last_iter;
++            pk1 <= in_data; ad1 <= pa; last1 <= last_iter;
+         end
+     end
+-    // P2: (2E + C) · AVG_MUL  (17 × 15 → 32 bit)
++    // P2a: 2E + C (17 bit)   ·   P2b: × AVG_MUL (17 × 15 → 32 bit)  – (tối ưu tần số) tách cộng và nhân
++    reg               v2a, last2a;
++    reg signed [16:0] tu2a, tv2a;
++    reg        [63:0] pk2a;
++    reg        [14:0] ad2a;
++    always @(posedge clk) begin
++        v2a <= v1; pk2a <= pk1; ad2a <= ad1; last2a <= last1;
++        tu2a <= $signed({eu1, 1'b0}) + cu1;
++        tv2a <= $signed({ev1, 1'b0}) + cv1;
++    end
+     reg               v2, last2;
+     reg signed [31:0] su2, sv2;
+     reg        [63:0] pk2;
+     reg        [14:0] ad2;
+     always @(posedge clk) begin
+-        v2 <= v1; pk2 <= pk1; ad2 <= ad1; last2 <= last1;
+-        su2 <= ($signed({eu1, 1'b0}) + cu1) * $signed(32'sd10923);
+-        sv2 <= ($signed({ev1, 1'b0}) + cv1) * $signed(32'sd10923);
++        v2 <= v2a; pk2 <= pk2a; ad2 <= ad2a; last2 <= last2a;
++        su2 <= tu2a * $signed(32'sd10923);
++        sv2 <= tv2a * $signed(32'sd10923);
+     end
+     // P3: ū = (· + 2^16) >>> 17
+     reg               v3, last3;
+@@ -252,23 +298,37 @@
+         v5 <= v4; ad5 <= ad4; last5 <= last4; au5 <= au4; av5 <= av4; a5 <= a4; b5 <= b4;
+         n5 <= mx4 + my4 + ($signed({{8{it4[10]}}, it4}) <<< UV_FRAC);
+     end
+-    // P6: a·N, b·N (15 × 25 → 40 bit)
++    // P6a: a·N_cao, a·N_thấp (15 × 13 bit, mỗi tích vừa một DSP 18×18)
++    //      N = N_cao·2^12 + N_thấp, N_thấp = N[11:0] không dấu  – (tối ưu tần số) tách nhân 15 × 25
++    reg               v6a, last6a;
++    reg signed [27:0] pah6, pbh6;
++    reg signed [27:0] pal6, pbl6;
++    reg signed [12:0] au6a, av6a;
++    reg        [14:0] ad6a;
++    wire signed [12:0] nh5 = n5[24:12];
++    wire signed [12:0] nl5 = $signed({1'b0, n5[11:0]});
++    always @(posedge clk) begin
++        v6a <= v5; ad6a <= ad5; last6a <= last5; au6a <= au5; av6a <= av5;
++        pah6 <= a5 * nh5; pal6 <= a5 * nl5;
++        pbh6 <= b5 * nh5; pbl6 <= b5 * nl5;
++    end
++    // P6b: a·N + 2^17 (40 bit)
+     reg               v6, last6;
+     reg signed [39:0] pa6, pb6;
+     reg signed [12:0] au6, av6;
+     reg        [14:0] ad6;
+     always @(posedge clk) begin
+-        v6 <= v5; ad6 <= ad5; last6 <= last5; au6 <= au5; av6 <= av5;
+-        pa6 <= a5 * n5;
+-        pb6 <= b5 * n5;
++        v6 <= v6a; ad6 <= ad6a; last6 <= last6a; au6 <= au6a; av6 <= av6a;
++        pa6 <= ($signed({{12{pah6[27]}}, pah6}) <<< 12) + {{12{pal6[27]}}, pal6} + 40'sd131072;
++        pb6 <= ($signed({{12{pbh6[27]}}, pbh6}) <<< 12) + {{12{pbl6[27]}}, pbl6} + 40'sd131072;
+     end
+-    // P7: u' = sat13(ū − ((a·N + 2^17) >>> 18))
++    // P7: u' = sat13(ū − ((a·N + 2^17) >>> 18))   (hằng 2^17 đã cộng ở P6b)
+     reg               v7, last7;
+     reg signed [12:0] u7, w7;
+     reg        [14:0] ad7;
+     reg        [1:0]  sat7;
+-    wire signed [39:0] du = (pa6 + 40'sd131072) >>> COEF_FRAC;
+-    wire signed [39:0] dv = (pb6 + 40'sd131072) >>> COEF_FRAC;
++    wire signed [39:0] du = pa6 >>> COEF_FRAC;
++    wire signed [39:0] dv = pb6 >>> COEF_FRAC;
+     wire signed [39:0] nu = {{27{au6[12]}}, au6} - du;
+     wire signed [39:0] nv = {{27{av6[12]}}, av6} - dv;
+     always @(posedge clk) begin
+@@ -297,5 +357,5 @@
+ 
+     always @(posedge clk or negedge rst_n)
+         if (!rst_n) done <= 1'b0;
+-        else done <= (st == S_DRAIN) && (drain_cnt == 4'd12);
++        else done <= (st == S_DRAIN) && (drain_cnt == 4'd14);
+ endmodule
+--- a/hs_deriv.v
++++ b/hs_deriv.v
+@@ -35,7 +35,7 @@
+ `include "hs_params.vh"
+ 
+     localparam integer DIVQ = 15;                         // số tầng bộ chia
+-    localparam integer LAT  = 2 + DIVQ + 1;               // tầng A, B, chia, đóng gói
++    localparam integer LAT  = 3 + DIVQ + 1;               // tầng A, B1, B2, chia, đóng gói
+ 
+     // ---------------------------------------------------------------- bộ đệm hàng
+     reg [15:0] rb0 [0:IMG_W-1] /* synthesis syn_ramstyle = "distributed_ram" */;
+@@ -67,7 +67,9 @@
+     wire        last_row = (y == IMG_H - 1);
+     wire [15:0] cur   = y[0] ? r1 : r0;                    // hàng y
+     wire [15:0] nxt   = last_row ? cur : (y[0] ? r0 : r1); // hàng y+1 (replicate ở hàng cuối)
+-    reg  [15:0] pcur, pnxt;                                // cột trước
++    reg  [15:0] pcur, pnxt;                                // cột trước (của cột đã chốt)
++    reg  [15:0] ccur, cnxt;                                // (tối ưu tần số) cột vừa đọc, đã chốt
++    reg         emit_q;                                    // emit trễ 1 nhịp, khớp dữ liệu đã chốt
+     wire        scan_fire = (st == S_SCAN) && ce;
+     wire        emit      = scan_fire && (sc != 0);        // ra điểm (y, sc−1)
+ 
+@@ -75,7 +77,7 @@
+     always @(posedge clk or negedge rst_n) begin
+         if (!rst_n) begin
+             st <= S_IDLE; ld_c <= 0; ld_row <= 0; y <= 0; sc <= 0; busy <= 1'b0;
+-            pcur <= 0; pnxt <= 0;
++            pcur <= 0; pnxt <= 0; ccur <= 0; cnxt <= 0;
+         end else begin
+             case (st)
+             S_IDLE: if (start) begin
+@@ -89,7 +91,8 @@
+                 end else ld_c <= ld_c + 1'b1;
+             end
+             S_SCAN: if (ce) begin
+-                pcur <= cur; pnxt <= nxt;
++                pcur <= ccur; pnxt <= cnxt;                  // cột sc−1 (đã chốt ở nhịp trước)
++                ccur <= cur;  cnxt <= nxt;                   // cột sc
+                 if (sc == IMG_W) begin                       // xong hàng y
+                     if (last_row) st <= S_DRAIN;
+                     else begin
+@@ -106,10 +109,14 @@
+     end
+ 
+     // ---------------------------------------------------------------- tầng A: đạo hàm
+-    wire signed [10:0] a00 = {3'b0, pcur[7:0]},  a01 = {3'b0, cur[7:0]};
+-    wire signed [10:0] a10 = {3'b0, pnxt[7:0]},  a11 = {3'b0, nxt[7:0]};
+-    wire signed [10:0] b00 = {3'b0, pcur[15:8]}, b01 = {3'b0, cur[15:8]};
+-    wire signed [10:0] b10 = {3'b0, pnxt[15:8]}, b11 = {3'b0, nxt[15:8]};
++    // (tối ưu tần số) dùng cột đã chốt ccur/cnxt thay cho đọc bộ đệm trực tiếp → đường đọc RAM tách khỏi bộ cộng
++    wire signed [10:0] a00 = {3'b0, pcur[7:0]},  a01 = {3'b0, ccur[7:0]};
++    wire signed [10:0] a10 = {3'b0, pnxt[7:0]},  a11 = {3'b0, cnxt[7:0]};
++    wire signed [10:0] b00 = {3'b0, pcur[15:8]}, b01 = {3'b0, ccur[15:8]};
++    wire signed [10:0] b10 = {3'b0, pnxt[15:8]}, b11 = {3'b0, cnxt[15:8]};
++    always @(posedge clk or negedge rst_n)
++        if (!rst_n) emit_q <= 1'b0;
++        else if (ce) emit_q <= emit;
+     reg  signed [10:0] gx_a, gy_a, gt_a;
+     always @(posedge clk) if (ce) begin
+         gx_a <= (a01 - a00) + (a11 - a10) + (b01 - b00) + (b11 - b10);
+@@ -117,18 +124,31 @@
+         gt_a <= (b00 - a00) + (b01 - a01) + (b10 - a10) + (b11 - a11);
+     end
+ 
+-    // ---------------------------------------------------------------- tầng B: D16 và tử số
++    // ---------------------------------------------------------------- tầng B1: |I| và bình phương
++    // (06/11/2026) Tách tầng B cũ làm hai: đường |gy_a| → bình phương → cộng → cộng-dịch trong một chu kỳ
++    // là đường tới hạn trên Vivado (Artix-7 −1: WNS −1,72 ns ở 100 MHz ⇒ Fmax ≈ 85 MHz).
++    // Kết quả số học giữ nguyên từng bit; độ trễ tăng 1 chu kỳ (LAT + 1), thông lượng không đổi.
++    wire [9:0] agx = gx_a[10] ? -gx_a : gx_a;               // |Ix4| ≤ 1020
++    wire [9:0] agy = gy_a[10] ? -gy_a : gy_a;
++    reg  [9:0]  agx_1, agy_1;
++    reg  [19:0] sqx_1, sqy_1;                               // ≤ 1020² = 1 040 400 < 2^20
++    reg  signed [10:0] gx_1, gy_1, gt_1;
++    always @(posedge clk) if (ce) begin
++        agx_1 <= agx;       agy_1 <= agy;
++        sqx_1 <= agx * agx; sqy_1 <= agy * agy;
++        gx_1 <= gx_a; gy_1 <= gy_a; gt_1 <= gt_a;
++    end
++
++    // ---------------------------------------------------------------- tầng B2: D16 và tử số
+     reg  [20:0] d16_b;
+     reg  [27:0] nx_b, ny_b;
+     reg  signed [10:0] gx_b, gy_b, gt_b;
+-    wire [9:0] agx = gx_a[10] ? -gx_a : gx_a;               // |Ix4| ≤ 1020
+-    wire [9:0] agy = gy_a[10] ? -gy_a : gy_a;
+-    wire [20:0] d16_w = ALPHA2_16 + agx * agx + agy * agy;
++    wire [20:0] d16_w = ALPHA2_16 + sqx_1 + sqy_1;
+     always @(posedge clk) if (ce) begin
+         d16_b <= d16_w;
+-        nx_b  <= ({18'd0, agx} << COEF_FRAC) + (d16_w >> 1);
+-        ny_b  <= ({18'd0, agy} << COEF_FRAC) + (d16_w >> 1);
+-        gx_b <= gx_a; gy_b <= gy_a; gt_b <= gt_a;
++        nx_b  <= ({18'd0, agx_1} << COEF_FRAC) + (d16_w >> 1);
++        ny_b  <= ({18'd0, agy_1} << COEF_FRAC) + (d16_w >> 1);
++        gx_b <= gx_1; gy_b <= gy_1; gt_b <= gt_1;
+     end
+ 
+     // ---------------------------------------------------------------- chia (DIVQ tầng)
+@@ -164,7 +184,7 @@
+     // ---------------------------------------------------------------- valid
+     always @(posedge clk or negedge rst_n)
+         if (!rst_n) vld <= 0;
+-        else if (ce) vld <= {vld[LAT-2:0], emit};
++        else if (ce) vld <= {vld[LAT-2:0], emit_q};
+ 
+     assign out_valid = vld[LAT-1];
+     assign out_data  = pkt;
+--- a/hs_pll.v
++++ b/hs_pll.v
+@@ -1,12 +1,17 @@
+ // -----------------------------------------------------------------------------
+ // hs_pll.v – xung nhịp hệ thống từ thạch anh 27 MHz của Tang Nano 20K
+-//   clkout  = 27 · (FBDIV_SEL+1) / (IDIV_SEL+1) = 54 MHz   (VCO = 54 · ODIV_SEL = 864 MHz)
++//   clkout  = 27 · (FBDIV_SEL+1) / (IDIV_SEL+1)   (mặc định 54 MHz, VCO = 54 · ODIV_SEL = 864 MHz)
+ //   clkoutp = clkout lệch 180° (PSDA_SEL = "1000") – cấp cho SDRAM như ví dụ của Sipeed
+ // USE_PLL = 0: bỏ PLL, chạy thẳng 27 MHz (phương án dự phòng khi SDRAM không ổn ở 54 MHz).
+ // -----------------------------------------------------------------------------
+ `timescale 1ns / 1ps
+ module hs_pll #(
+-    parameter integer USE_PLL = 1
++    parameter integer USE_PLL = 1,
++    // (tối ưu tần số) clkout = 27·(FBDIV_SEL+1)/(IDIV_SEL+1), VCO = clkout·ODIV_SEL ∈ [500, 1250] MHz
++    //   54 MHz: 0, 1, 16   ·   63 MHz: 2, 6, 16   ·   64,8 MHz: 4, 11, 8   ·   67,5 MHz: 1, 4, 16
++    parameter integer IDIV_SEL  = 0,
++    parameter integer FBDIV_SEL = 1,
++    parameter integer ODIV_SEL  = 16
+ )(
+     input  wire clkin,
+     output wire clkout,
+@@ -16,8 +21,8 @@
+     generate if (USE_PLL != 0) begin : g_pll
+         wire gnd = 1'b0;
+         rPLL #(
+-            .FCLKIN("27"), .DYN_IDIV_SEL("false"), .IDIV_SEL(0), .DYN_FBDIV_SEL("false"), .FBDIV_SEL(1),
+-            .DYN_ODIV_SEL("false"), .ODIV_SEL(16), .PSDA_SEL("1000"), .DYN_DA_EN("false"), .DUTYDA_SEL("1000"),
++            .FCLKIN("27"), .DYN_IDIV_SEL("false"), .IDIV_SEL(IDIV_SEL), .DYN_FBDIV_SEL("false"), .FBDIV_SEL(FBDIV_SEL),
++            .DYN_ODIV_SEL("false"), .ODIV_SEL(ODIV_SEL), .PSDA_SEL("1000"), .DYN_DA_EN("false"), .DUTYDA_SEL("1000"),
+             .CLKOUT_FT_DIR(1'b1), .CLKOUTP_FT_DIR(1'b1), .CLKOUT_DLY_STEP(0), .CLKOUTP_DLY_STEP(0),
+             .CLKFB_SEL("internal"), .CLKOUT_BYPASS("false"), .CLKOUTP_BYPASS("false"), .CLKOUTD_BYPASS("false"),
+             .DYN_SDIV_SEL(2), .CLKOUTD_SRC("CLKOUT"), .CLKOUTD3_SRC("CLKOUT"), .DEVICE("GW2AR-18C")
+--- a/hs_system_top.v
++++ b/hs_system_top.v
+@@ -50,7 +50,15 @@
+ );
+     // ================================================================ xung nhịp, reset
+     wire sclk, sclkp, lock;
+-    hs_pll #(.USE_PLL(USE_PLL)) u_pll (.clkin(clk), .clkout(sclk), .clkoutp(sclkp), .lock(lock));
++    // (tối ưu tần số) hệ số rPLL theo CLK_HZ – chỉ các tần số dưới đây được hỗ trợ;
++    // SDRAM dùng bộ điều khiển "max 66,7 MHz" (T_RCD = T_RP = 1 chu kỳ ≥ 15 ns) → không vượt 66,7 MHz.
++    localparam integer PLL_IDIV  = (CLK_HZ == 64_800_000) ? 4  : (CLK_HZ == 63_000_000) ? 2  : 0;
++    localparam integer PLL_FBDIV = (CLK_HZ == 64_800_000) ? 11 : (CLK_HZ == 63_000_000) ? 6  : 1;
++    localparam integer PLL_ODIV  = (CLK_HZ == 64_800_000) ? 8  : 16;
++    initial if (USE_PLL != 0 && CLK_HZ != 54_000_000 && CLK_HZ != 63_000_000 && CLK_HZ != 64_800_000)
++        $error("CLK_HZ khong ho tro: chon 54 000 000, 63 000 000 hoac 64 800 000");
++    hs_pll #(.USE_PLL(USE_PLL), .IDIV_SEL(PLL_IDIV), .FBDIV_SEL(PLL_FBDIV), .ODIV_SEL(PLL_ODIV))
++        u_pll (.clkin(clk), .clkout(sclk), .clkoutp(sclkp), .lock(lock));
+     reg [7:0] por = 8'd0;
+     always @(posedge sclk) if (!lock) por <= 0; else if (!por[7]) por <= por + 1'b1;
+     wire rstn = por[7];

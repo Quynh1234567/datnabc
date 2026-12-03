@@ -887,6 +887,8 @@
     "PP_BOARD_S3_EYE": true,
     "PP_BOARD_XIAO_S3": false,
     "PP_DARK_MEAN": 15,
+    "PP_FLICKER_HZ": 50,
+    "PP_LOCK_AEC": true,
     "PP_TARGET_FPS_X10": 125,
     "PP_TARGET_INTERVAL_MS": 80,
     "PP_TOL_PCT": 20,

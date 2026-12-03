@@ -244,9 +244,13 @@ class Launcher(tk.Tk):
                    "▶ Chạy chỉ FPGA", lambda: self.demo(calib=False, esp=False))
         self._step(f, 5, "Mở thư mục kết quả các lần chạy (CSV, summary.json, ảnh chụp).", "📂 Kết quả demo",
                    lambda: self.open_dir(ROOT / "outputs_hw" / "demo_runs"))
+        self._step(f, 6, "Demo trên GIAO DIỆN WEB (trình duyệt tự mở http://127.0.0.1:8000). Đóng cửa sổ demo OpenCV trước.",
+                   "▶ Demo trên web", lambda: self.web_demo(False), "dừng: nút ■ Dừng tác vụ")
+        self._step(f, 7, "Thử giao diện web bằng dữ liệu giả (không cần board).", "▶ Thử giao diện web",
+                   lambda: self.web_demo(True))
 
     def _tab_record(self, f):
-        ttk.Label(f, text="Ghi cảnh thật để train lại: chạy như demo (esp32_demo + bitstream hs_system_z), đọc 48 z từ cổng FPGA.",
+        ttk.Label(f, text="Ghi cảnh thật để train lại: chạy như demo (esp32_demo + bitstream hs_system_z), đọc 48 z từ FPGA, hình camera từ ESP32 (SPACE bắt đầu ghi).",
                   style="Head.TLabel").grid(row=0, column=0, columnspan=3, sticky="w", pady=(0, 8))
         opt = ttk.Frame(f)
         opt.grid(row=1, column=0, columnspan=3, sticky="w", pady=4)
@@ -264,11 +268,13 @@ class Launcher(tk.Tk):
                    lambda: self.open_dir(ROOT / "data" / "scene"))
 
     def record(self, label, test):
-        if not self._need(("fpga_port",)):
+        # (43_patch_launcher.py) ghi dữ liệu có hình camera: cần cả cổng FPGA và cổng ESP32
+        if not self._need(("fpga_port", "esp_port")):
             return
-        args = [str(ROOT / "scripts" / "29_record_scene.py"), "--fpga", self.port("fpga_port"), "--label", label,
-                "--minutes", self.vars["rec_minutes"].get() or "10"] + (["--test"] if test else [])
-        self.run([PY] + args, f"Ghi dữ liệu ({label}{', Test' if test else ''})")
+        args = [str(ROOT / "scripts" / "42_record_scene_view.py"), "--fpga", self.port("fpga_port"),
+                "--esp", self.port("esp_port"), "--esp-baud", self.vars["esp_baud"].get() or "2000000",
+                "--label", label, "--minutes", self.vars["rec_minutes"].get() or "10"] + (["--test"] if test else [])
+        self.run([PY] + args, f"Ghi dữ liệu có hình ({label}{', Test' if test else ''}) – SPACE ghi, q lưu, ESC bỏ")
 
     def _tab_report(self, f):
         ttk.Label(f, text="Số liệu chứng minh tăng tốc.", style="Head.TLabel").grid(
@@ -457,6 +463,20 @@ class Launcher(tk.Tk):
         self.run([PY, str(ROOT / "scripts" / "demo1_uart_peek.py"), self.port(key), str(baud), str(sec)]
                  + (["esp"] if key == "esp_port" else []),
                  f"Đọc UART {self.port(key)} trong {sec} s")
+
+    def web_demo(self, mock):
+        args = [str(ROOT / "scripts" / "37_web_demo.py"), "--open", "--smooth", self.vars["smooth"].get() or "7"]
+        if mock:
+            args += ["--mock"]
+        else:
+            if not self._need(("fpga_port",)):
+                return
+            args += ["--fpga", self.port("fpga_port")]
+            if self.port("esp_port"):
+                args += ["--esp", self.port("esp_port"), "--esp-baud", self.vars["esp_baud"].get() or "2000000"]
+            if self.vars["threshold"].get().strip():
+                args += ["--thr", self.vars["threshold"].get().strip()]
+        self.run([PY] + args, "Demo web" + (" (dữ liệu giả)" if mock else ""))
 
     def demo(self, calib, esp=True):
         need = ("fpga_port",) + (("esp_port",) if esp else ())

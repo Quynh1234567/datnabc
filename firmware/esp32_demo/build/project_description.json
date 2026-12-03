@@ -1,7 +1,7 @@
 {
     "version":            "1.2",
     "project_name":       "esp32_demo",
-    "project_version":    "622600e-dirty",
+    "project_version":    "5672170-dirty",
     "project_path":       "D:/datn/ocsvm_anomaly_fpga/firmware/esp32_demo",
     "idf_path":           "D:/app/Espressif/frameworks/esp-idf-v5.3.5",
     "build_dir":          "D:/datn/ocsvm_anomaly_fpga/firmware/esp32_demo/build",
@@ -1210,7 +1210,7 @@
             "managed_reqs": [],
             "managed_priv_reqs": [ "espressif__esp32-camera" ],
             "file": "D:/datn/ocsvm_anomaly_fpga/firmware/esp32_demo/build/esp-idf/main/libmain.a",
-            "sources": [ "D:/datn/ocsvm_anomaly_fpga/firmware/esp32_demo/main/app_main.c", "D:/datn/ocsvm_anomaly_fpga/firmware/esp32_demo/main/spi_link.c", "D:/datn/ocsvm_anomaly_fpga/firmware/esp32_demo/main/preproc.c", "D:/datn/ocsvm_anomaly_fpga/firmware/esp32_demo/main/frame_pacer.c", "D:/datn/ocsvm_anomaly_fpga/firmware/esp32_demo/main/ov5640_fps.c" ],
+            "sources": [ "D:/datn/ocsvm_anomaly_fpga/firmware/esp32_demo/main/app_main.c", "D:/datn/ocsvm_anomaly_fpga/firmware/esp32_demo/main/spi_link.c", "D:/datn/ocsvm_anomaly_fpga/firmware/esp32_demo/main/preproc.c", "D:/datn/ocsvm_anomaly_fpga/firmware/esp32_demo/main/frame_pacer.c", "D:/datn/ocsvm_anomaly_fpga/firmware/esp32_demo/main/ov5640_fps.c", "D:/datn/ocsvm_anomaly_fpga/firmware/esp32_demo/main/ov5640_lock.c" ],
             "include_dirs": [ "." ]
         },
         "mbedtls": {

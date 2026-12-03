@@ -1,0 +1,86 @@
+rPLL (mo phong): IDIV=2 FBDIV=6 ODIV=16 -> CLKOUT 63.000 MHz
+==== tb_hs_system_fast: CLK_HZ = 63000000 (63.0 MHz), ca outputs_hw/fpga/hs/case_01 ====
+[    1.021 ms] SDRAM tu kiem tra: 0 tu sai / 2048
+[    3.011 ms] UART: SD E=0000 W=0800 K=3F
+[   16.428 ms] ESP32 gui xong anh 1 (seq 1, co RESET) qua SPI 10.0 MHz
+[   31.863 ms] Bat dau HS: cap (seq 2), anh A o slot 0, anh B o slot 1
+[   31.864 ms] ESP32 gui xong anh 2 (seq 2)
+[   38.047 ms]   xong  8 vong HS,   389597 chu ky
+[   44.232 ms]   xong 16 vong HS,   779194 chu ky
+[   50.416 ms]   xong 24 vong HS,  1168791 chu ky
+[   56.601 ms]   xong 32 vong HS,  1558388 chu ky
+[   62.785 ms]   xong 40 vong HS,  1947980 chu ky
+[   68.969 ms]   xong 48 vong HS,  2337572 chu ky
+[   75.154 ms]   xong 56 vong HS,  2727164 chu ky
+[   81.338 ms] Xong DERIV + HS_ITER (64 vong): 3116770 chu ky
+[   81.344 ms] Xong HS + FEAT: 3117118 chu ky = 49.478 ms o 63.0 MHz -> OC-SVM
+[   81.350 ms] Xong OC-SVM: f_q = -1953769054, co bat thuong = 1 (OC-SVM 6.0 us)
+[   88.542 ms] UART: HS N=0001 Q=02 C=002F903E T=002F91B8 F=8B8BD9A2 A=1 S=00000000 Z=380D D=00 R=0002
+
+---- 48 dac trung z (Q5.10, 16 bit bu 2, da chuan hoa): FPGA so voi Golden Model ----
+  i   o(hang,cot) loai   FPGA     Golden   
+  0     (0,0)    u_tb    -0.233   -0.233  khop
+  1     (0,0)    v_tb    -0.562   -0.562  khop
+  2     (0,0)    |v|      0.231    0.231  khop
+  3     (0,1)    u_tb    -1.837   -1.837  khop
+  4     (0,1)    v_tb    -1.529   -1.529  khop
+  5     (0,1)    |v|      0.492    0.492  khop
+  6     (0,2)    u_tb     0.895    0.895  khop
+  7     (0,2)    v_tb    -0.898   -0.898  khop
+  8     (0,2)    |v|     -0.015   -0.015  khop
+  9     (0,3)    u_tb     0.257    0.257  khop
+ 10     (0,3)    v_tb    -0.413   -0.413  khop
+ 11     (0,3)    |v|      0.044    0.044  khop
+ 12     (1,0)    u_tb     2.039    2.039  khop
+ 13     (1,0)    v_tb    10.199   10.199  khop
+ 14     (1,0)    |v|     12.966   12.966  khop
+ 15     (1,1)    u_tb    -2.612   -2.612  khop
+ 16     (1,1)    v_tb    -6.287   -6.287  khop
+ 17     (1,1)    |v|      5.085    5.085  khop
+ 18     (1,2)    u_tb     3.406    3.406  khop
+ 19     (1,2)    v_tb    -2.854   -2.854  khop
+ 20     (1,2)    |v|      3.622    3.622  khop
+ 21     (1,3)    u_tb     0.646    0.646  khop
+ 22     (1,3)    v_tb    -7.143   -7.143  khop
+ 23     (1,3)    |v|     11.083   11.083  khop
+ 24     (2,0)    u_tb     6.604    6.604  khop
+ 25     (2,0)    v_tb     4.767    4.767  khop
+ 26     (2,0)    |v|     14.617   14.617  khop
+ 27     (2,1)    u_tb    -0.356   -0.356  khop
+ 28     (2,1)    v_tb    -6.534   -6.534  khop
+ 29     (2,1)    |v|      2.970    2.970  khop
+ 30     (2,2)    u_tb     2.357    2.357  khop
+ 31     (2,2)    v_tb     5.462    5.462  khop
+ 32     (2,2)    |v|      5.490    5.490  khop
+ 33     (2,3)    u_tb    -0.634   -0.634  khop
+ 34     (2,3)    v_tb     7.366    7.366  khop
+ 35     (2,3)    |v|     11.396   11.396  khop
+ 36     (3,0)    u_tb     0.447    0.447  khop
+ 37     (3,0)    v_tb    -0.707   -0.707  khop
+ 38     (3,0)    |v|     -0.884   -0.884  khop
+ 39     (3,1)    u_tb    -0.444   -0.444  khop
+ 40     (3,1)    v_tb     1.300    1.300  khop
+ 41     (3,1)    |v|     -0.521   -0.521  khop
+ 42     (3,2)    u_tb     0.294    0.294  khop
+ 43     (3,2)    v_tb    -0.174   -0.174  khop
+ 44     (3,2)    |v|     -0.594   -0.594  khop
+ 45     (3,3)    u_tb    -0.152   -0.152  khop
+ 46     (3,3)    v_tb    -0.347   -0.347  khop
+ 47     (3,3)    |v|     -0.290   -0.290  khop
+
+---- TOM TAT ----
+SDRAM tu kiem tra      : 0 tu sai
+48 z                   : 48/48 khop Golden
+f_q                    : FPGA -1953769054 | Golden -1953769054
+co bat thuong          : FPGA 1 | Golden 1
+HS (64 vong + FEAT)    : 3117118 chu ky = 49.478 ms o 63.0 MHz
+Ban goc 54 MHz         : 3116862 chu ky = 57.720 ms  -> nhanh hon 14.3 %
+Tu luc du anh 2 -> f_q : 49.485 ms
+
+---- THOI GIAN TUNG KHOI TREN FPGA (63.0 MHz) ----
+DERIV + HS_ITER (64 vong) :  3116770 chu ky =   49.4725 ms  (DERIV chay song song trong moi vong)
+FEAT (phan sau vong cuoi) :      348 chu ky =    0.0055 ms
+OC-SVM (61 SV, 8 lan PE)   :      378 chu ky =    0.0060 ms
+TOAN CHUOI (anh du -> co) :  3117496 chu ky =   49.4841 ms
+KHOI_FPGA clk_mhz=63.000 iter=3116770 feat=348 ocsvm=378 chain=3117496 n_sv=61
+PASS tb_hs_system_fast outputs_hw/fpga/hs/case_01: SPI -> SDRAM -> HS -> OC-SVM khop Golden o 63.0 MHz, HS 3117118 chu ky = 49.478 ms

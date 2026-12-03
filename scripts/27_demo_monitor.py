@@ -196,8 +196,8 @@ def main():
     ap.add_argument("--fpga-baud", type=int, default=115200)
     ap.add_argument("--esp-baud", type=int, default=921600)
     ap.add_argument("--n-iter", type=int, default=64, help="số vòng HS (để tính chu kỳ / điểm / vòng)")
-    ap.add_argument("--cpu-ms", type=float, default=899.9,
-                    help="thời gian HS trên ESP32-S3 để so (mặc định 899,9 ms: C số nguyên, SRAM, đo 31/10)")
+    ap.add_argument("--cpu-ms", type=float, default=901.4,
+                    help="thời gian HS trên ESP32-S3 để so (mặc định 901,4 ms: toàn chuỗi HS + FEAT + OC-SVM, C số nguyên, SRAM, đo 14/11)")
     ap.add_argument("--smooth", type=int, default=7, help="cửa sổ làm mượt cờ (số kết quả gần nhất)")
     ap.add_argument("--enter", type=int, default=None, help="vào BẤT THƯỜNG khi ≥ n kết quả trong cửa sổ thấp (mặc định 5/7)")
     ap.add_argument("--exit", type=int, default=None, help="về BÌNH THƯỜNG khi ≤ n kết quả thấp (mặc định 1/7)")
@@ -245,7 +245,7 @@ def main():
     for t in ths:
         t.start()
 
-    mhz = 54.0
+    mhz = 63.0                                   # (v1.0) bản chốt chạy 63 MHz
     sd = None
     res, flags_hist, fq_hist = [], deque(maxlen=a.smooth), deque(maxlen=150)
     n_enter = a.enter if a.enter is not None else max(1, round(a.smooth * 5 / 7))
