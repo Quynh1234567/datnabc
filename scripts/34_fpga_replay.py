@@ -2,7 +2,7 @@
 """PHÁT LẠI KHUNG IITB QUA HỆ THỐNG THẬT, SO TỪNG CẶP VỚI GOLDEN MODEL TRÊN PC (end-to-end).
 
     PC ──UART──► ESP32-S3 (firmware/esp32_replay: Gauss y hệt demo) ──SPI──► Tang Nano 20K
-    (bitstream hs_system của demo, 54 MHz, KHÔNG đổi: DERIV → HS 64 vòng → FEAT → OC-SVM)
+    (bitstream hs_system của demo, 63 MHz, KHÔNG đổi: DERIV → HS 64 vòng → FEAT → OC-SVM)
     ──UART BL616──► PC.   Cùng khung đó, PC tính Golden: Gauss → HS → FEAT → z → OC-SVM.
 
 Mỗi cặp so: Σ ảnh Gauss (ESP ↔ Golden), F = f_q, A = cờ, S = số lần bão hòa, Z = Σz (16 bit) (FPGA ↔ Golden).
@@ -12,6 +12,8 @@ liên tiếp trong video giống luồng camera; đầu mỗi đoạn gửi cờ
     python scripts/34_fpga_replay.py --config configs/hw.yaml --esp COM5 --fpga COM9 --pairs 1000 --per-video 100
     python scripts/34_fpga_replay.py --config configs/hw.yaml --esp COM5 --fpga COM9 --videos 000251 000255 --per-video 50
 
+    python scripts/34_fpga_replay.py --config configs/scene.yaml --esp COM5 --fpga COM9 --require-z --videos 286 --per-video 0 --pairs 0 --show --record
+    
 CHẠY TRỌN VIDEO + CỬA SỔ DEMO (đúng luồng hệ thống, ảnh lấy từ video thay cho camera):
     python scripts/34_fpga_replay.py --config configs/hw.yaml --esp COM5 --fpga COM9 --require-z ^
         --videos 228 238 261 286 323 210 224 227 --per-video 0 --pairs 0 --show
@@ -354,7 +356,7 @@ def main():
     for ser, q, tag in ((esp, qe, "ESP"), (fpga, qf, "FPGA")):
         threading.Thread(target=reader, args=(ser, q, tag, stop, raw_log), daemon=True).start()
     log.info("Chờ ESP32 sẵn sàng (#INFO san_sang=1) – nếu đứng ở đây, nhấn nút RST/EN trên ESP32 …")
-    t_end, ready, k_mhz = time.time() + 15, False, 54.0
+    t_end, ready, k_mhz = time.time() + 15, False, 63.0
     while time.time() < t_end and not ready:
         try:
             tag, line = qe.get(timeout=0.2)

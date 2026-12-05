@@ -438,7 +438,7 @@ def main():
     ap.add_argument("--smooth", type=int, default=7)
     ap.add_argument("--enter", type=int, default=None)
     ap.add_argument("--exit", type=int, default=None)
-    ap.add_argument("--mhz", type=float, default=54.0)
+    ap.add_argument("--mhz", type=float, default=63.0)
     ap.add_argument("--cpu-ms", type=float, default=900.0, help="thời gian ESP32-S3 đo được để tính mức tăng tốc")
     ap.add_argument("--host", default="127.0.0.1")
     ap.add_argument("--port", type=int, default=8000)
