@@ -87,19 +87,24 @@ def _plt():
     return plt
 
 
-def plot_roc(y, score, path: Path, title="ROC – mức khung hình"):
+def _vn_axes(ax):
+    from matplotlib.ticker import FuncFormatter
+    f = FuncFormatter(lambda x, _: f"{x:.1f}".replace(".", ","))
+    ax.xaxis.set_major_formatter(f); ax.yaxis.set_major_formatter(f)
+    ax.set_xlim(0, 1); ax.set_ylim(0, 1.02)
+    ax.set_xlabel("Tỉ lệ báo động sai"); ax.set_ylabel("Tỉ lệ phát hiện")
+    ax.plot([0, 1], [0, 1], "--", c="gray", lw=1)
+    ax.grid(alpha=.3)
+
+def plot_roc(y, score, path: Path, title=None):
     plt = _plt()
     fpr, tpr, _ = roc_curve(y, score)
     auc = roc_auc_score(y, score)
-    fig, ax = plt.subplots(figsize=(5, 5))
-    ax.plot(fpr, tpr, lw=2, label=f"AUC = {auc:.4f}")
-    ax.plot([0, 1], [0, 1], "--", c="gray")
-    ax.set(xlabel="False Positive Rate", ylabel="True Positive Rate", title=title)
+    fig, ax = plt.subplots(figsize=(5, 4.5))
+    ax.plot(fpr, tpr, lw=2, c="#1f77b4", label=f"AUC = {auc:.4f}".replace(".", ","))
+    _vn_axes(ax)
     ax.legend(loc="lower right")
-    ax.grid(alpha=.3)
-    fig.tight_layout()
-    fig.savefig(path, dpi=150)
-    plt.close(fig)
+    fig.tight_layout(); fig.savefig(path, dpi=200); plt.close(fig)
 
 
 def plot_score_hist(scores: dict[str, np.ndarray], threshold: float, path: Path):

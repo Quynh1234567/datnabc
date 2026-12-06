@@ -148,15 +148,12 @@ def main():
         import matplotlib
         matplotlib.use("Agg")
         import matplotlib.pyplot as plt
+        from ocsvm_fpga.evaluation.metrics import _vn_axes
         fig, ax = plt.subplots(figsize=(5, 4.5))
-        for m, c in (("hiện tại", "#9aa5b1"), ("mới", "#2a6fdb")):
-            fpr, tpr = res[m]["roc"]
-            ax.plot(fpr, tpr, color=c, lw=2, label=f"{m} (AUC {res[m]['auc']:.3f})")
-        ax.plot([0, 1], [0, 1], ":", color="#bbb")
-        ax.set_xlabel("Tỉ lệ báo giả")
-        ax.set_ylabel("Tỉ lệ phát hiện")
-        ax.set_title("ROC trên tập test cảnh thật")
-        ax.legend(frameon=False, loc="lower right")
+        fpr, tpr = res["mới"]["roc"]                 # chỉ mô hình cuối (114 SV), cùng kiểu Hình (a)
+        ax.plot(fpr, tpr, lw=2, c="#1f77b4", label=f"AUC = {res['mới']['auc']:.3f}".replace(".", ","))
+        _vn_axes(ax)
+        ax.legend(loc="lower right")
         fig.tight_layout()
         fig.savefig(out / "roc.png", dpi=200)
         plt.close(fig)

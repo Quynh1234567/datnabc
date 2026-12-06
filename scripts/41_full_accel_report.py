@@ -114,7 +114,7 @@ def main():
         import matplotlib
         matplotlib.use("Agg")
         import matplotlib.pyplot as plt
-        labs = ["DERIV+HS_ITER", "FEAT", "OC-SVM", "Toàn chuỗi"]
+        labs = ["Đạo hàm +\n64 vòng HS", "Trích\nđặc trưng", "OC-SVM", "Toàn chuỗi"]
         esp = [r["esp32_ms"][mems[0]] for r in met["rows"]]
         fpg = [r["fpga_ms"] for r in met["rows"]]
         fig, ax = plt.subplots(figsize=(8, 4.2))
@@ -122,7 +122,8 @@ def main():
         ax.bar([x - 0.2 for x in xs], esp, 0.4, label=f"ESP32-S3 240 MHz ({mems[0].upper()})", color="#9aa5b1")
         ax.bar([x + 0.2 for x in xs], fpg, 0.4, label=f"FPGA {clk:g} MHz", color="#2a6fdb")
         for x, s in zip(xs, [r["speedup"][mems[0]] for r in met["rows"]]):
-            ax.text(x, max(esp[x], fpg[x]) * 1.3, f"{s:.0f}×", ha="center", fontsize=10, fontweight="bold")
+            lab = f"{s:,.0f}×".replace(",", " ") if s >= 100 else f"{s:.1f}×".replace(".", ",")
+            ax.text(x, max(esp[x], fpg[x]) * 1.3, lab, ha="center", fontsize=10, fontweight="bold")
         ax.set_yscale("log")
         ax.set_ylabel("ms / cặp ảnh (thang log)")
         ax.set_xticks(list(xs), labs)
