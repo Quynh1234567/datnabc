@@ -7,3 +7,6 @@ firmware/*/build/
 __pycache__/
 *.pyc
 .DS_Store
+
+outputs_scene.zip
+*.zip

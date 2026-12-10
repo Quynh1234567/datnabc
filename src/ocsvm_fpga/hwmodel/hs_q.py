@@ -246,7 +246,7 @@ def compress_float(x, c: float = 0.5):
 
 
 def log_lut(p: HSParams = DEFAULT) -> np.ndarray:
-    """Bảng tra g(|x|) không dấu Q1.10, 2 vùng; mỗi phần tử = g tại điểm giữa khoảng."""
+    """Bảng tra g(|x|) không dấu Q2.10, 2 vùng; mỗi phần tử = g tại điểm giữa khoảng."""
     one = 1 << p.data_frac
     sa, sb = 1 << p.log_a_step_sh, 1 << p.log_b_step_sh
     ca = (np.arange(1 << p.log_a_bits) * sa + (sa - 1) / 2) / one
