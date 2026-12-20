@@ -7,7 +7,7 @@
     python scripts/26_gowin_system.py --config configs/hw.yaml --nit 32       # dự phòng: 32 vòng (cần mô hình N=32)
 
 Nối dây ESP32-S3 → Tang Nano 20K (cùng GND):
-    GPIO14 (SCLK) → chân 52 · GPIO21 (MOSI) → chân 53 · GPIO47 (CS) → chân 71
+    GPIO20 (SCLK) → chân 52 · GPIO21 (MOSI) → chân 53 · GPIO47 (CS) → chân 71
 """
 from __future__ import annotations
 
@@ -27,7 +27,7 @@ IO_LOC  "clk" 4;
 IO_PORT "clk" IO_TYPE=LVCMOS33 PULL_MODE=UP;
 IO_LOC  "uart_tx" 69;                  // → BL616 → cổng COM trên PC
 IO_PORT "uart_tx" IO_TYPE=LVCMOS33 PULL_MODE=UP;
-IO_LOC  "spi_sck" 52;                  // ← ESP32 GPIO14
+IO_LOC  "spi_sck" 52;                  // ← ESP32 GPIO20
 IO_PORT "spi_sck" IO_TYPE=LVCMOS33 PULL_MODE=DOWN;
 IO_LOC  "spi_mosi" 53;                 // ← ESP32 GPIO21
 IO_PORT "spi_mosi" IO_TYPE=LVCMOS33 PULL_MODE=DOWN;

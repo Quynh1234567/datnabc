@@ -1,6 +1,6 @@
 // -----------------------------------------------------------------------------
 // hs_pll.v – xung nhịp hệ thống từ thạch anh 27 MHz của Tang Nano 20K
-//   clkout  = 27 · (FBDIV_SEL+1) / (IDIV_SEL+1)   (mặc định 54 MHz, VCO = 54 · ODIV_SEL = 864 MHz)
+//   clkout  = 27 · (FBDIV_SEL+1) / (IDIV_SEL+1)   (mặc định 54 MHz, VCO = 54 · ODIV_SEL = 864 MHz) hs_demo_top.v đặt 63 MHz
 //   clkoutp = clkout lệch 180° (PSDA_SEL = "1000") – cấp cho SDRAM như ví dụ của Sipeed
 // USE_PLL = 0: bỏ PLL, chạy thẳng 27 MHz (phương án dự phòng khi SDRAM không ổn ở 54 MHz).
 // -----------------------------------------------------------------------------

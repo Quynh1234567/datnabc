@@ -1,0 +1,7 @@
+{
+  "enabled": false,
+  "pre_s": 5.0,
+  "post_s": 5.0,
+  "max_s": 120.0,
+  "max_total_mb": 500.0
+}

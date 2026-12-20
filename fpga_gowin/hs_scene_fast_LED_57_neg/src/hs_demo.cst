@@ -4,7 +4,7 @@ IO_LOC  "clk" 4;
 IO_PORT "clk" IO_TYPE=LVCMOS33 PULL_MODE=UP;
 IO_LOC  "uart_tx" 69;                  // → BL616 → cổng COM trên PC
 IO_PORT "uart_tx" IO_TYPE=LVCMOS33 PULL_MODE=UP;
-IO_LOC  "spi_sck" 52;                  // ← ESP32 GPIO14
+IO_LOC  "spi_sck" 52;                  // ← ESP32 GPIO20
 IO_PORT "spi_sck" IO_TYPE=LVCMOS33 PULL_MODE=DOWN;
 IO_LOC  "spi_mosi" 53;                 // ← ESP32 GPIO21
 IO_PORT "spi_mosi" IO_TYPE=LVCMOS33 PULL_MODE=DOWN;

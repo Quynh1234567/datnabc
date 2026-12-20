@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#1e5c3f">
+  <script>try { document.documentElement.setAttribute("data-theme", localStorage.getItem("fpga-dash-theme") === "dark" ? "dark" : "light"); document.documentElement.setAttribute("data-layout", localStorage.getItem("fpga-dash-layout") || "camera"); } catch (e) { document.documentElement.setAttribute("data-layout", "camera"); }</script>
+  <title>Phát hiện bất thường video trên FPGA · Tổng quan</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/styles.css">
+</head>
+<body>
+<div class="shell">
+
+  <!-- Sidebar -->
+  <aside class="sidebar" aria-label="Menu chính">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+        <rect x="3" y="3" width="26" height="26" rx="6" fill="none" stroke="currentColor" stroke-width="2"/>
+        <path d="M8 20 L12 14 L16 18 L20 9 L24 15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <div class="brand-text">
+        <span class="brand-name">OC-SVM on FPGA</span>
+        <span class="brand-sub">Đồ án tốt nghiệp · PTIT</span>
+      </div>
+    </div>
+
+    <nav class="nav" aria-label="Các trang">
+      <a class="nav-item" href="#/dashboard" data-page="dashboard">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="2" width="7" height="7" rx="1.5"/><rect x="11" y="2" width="7" height="4" rx="1.5"/><rect x="11" y="8" width="7" height="10" rx="1.5"/><rect x="2" y="11" width="7" height="7" rx="1.5"/></svg>
+        Tổng quan
+      </a>
+      <a class="nav-item" href="#/analytics" data-page="analytics">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 16 L3 4 M3 16 L17 16 M6 13 L9 9 L12 11 L16 6"/></svg>
+        Thống kê
+      </a>
+      <a class="nav-item" href="#/events" data-page="events">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M10 6 L10 10 L13 12"/></svg>
+        Lịch sử sự kiện <span class="nav-count" id="navEventCount" hidden>0</span>
+      </a>
+      <a class="nav-item" href="#/hardware" data-page="hardware">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="5" y="5" width="10" height="10" rx="1.5"/><path d="M8 2v3M12 2v3M8 15v3M12 15v3M2 8h3M2 12h3M15 8h3M15 12h3"/></svg>
+        Phần cứng
+      </a>
+      <a class="nav-item" href="#/settings" data-page="settings">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="2.5"/><path d="M10 2.5v2.2M10 15.3v2.2M2.5 10h2.2M15.3 10h2.2M4.7 4.7l1.6 1.6M13.7 13.7l1.6 1.6M4.7 15.3l1.6-1.6M13.7 6.3l1.6-1.6"/></svg>
+        Cài đặt
+      </a>
+    </nav>
+
+    <div class="sidebar-foot">
+      <div class="source">
+        <span class="dot dot-warn" id="sourceDot" aria-hidden="true"></span>
+        <div>
+          <div class="source-title" id="sourceTitle">Nguồn dữ liệu: giả lập</div>
+          <div class="source-sub" id="sourceSub">Chưa kết nối UART, FPGA hay ESP32. Mọi giá trị trên trang đều là giả lập.</div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <div class="main">
+    <header class="topbar">
+      <div class="topbar-left">
+        <h1 class="page-title">Phát hiện bất thường video trên FPGA <span class="page-crumb" id="pageCrumb"></span></h1>
+        <span class="pill pill-warn" id="modePill" title="Mọi dữ liệu trên trang đều là giả lập">
+          <span class="dot dot-warn" aria-hidden="true"></span><span id="modeText">CHẾ ĐỘ DEMO</span>
+        </span>
+      </div>
+      <div class="topbar-right">
+        <button class="btn layout-btn" id="btnLayout" type="button" title="Đổi bố cục trang Tổng quan">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2" width="5" height="12" rx="1.5"/><rect x="9" y="2" width="5" height="5" rx="1.5"/><rect x="9" y="9" width="5" height="5" rx="1.5"/></svg>
+          <span id="btnLayoutText">Bố cục</span>
+        </button>
+        <button class="btn theme-btn" id="btnTheme" type="button" aria-pressed="false" aria-label="Đổi giao diện sáng / tối">
+          <svg class="i-moon" viewBox="0 0 20 20" aria-hidden="true"><path d="M16.5 12.5A7 7 0 0 1 7.5 3.5a7 7 0 1 0 9 9z"/></svg>
+          <svg class="i-sun" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="3.5"/><path d="M10 2v2M10 16v2M2 10h2M16 10h2M4.3 4.3l1.4 1.4M14.3 14.3l1.4 1.4M4.3 15.7l1.4-1.4M14.3 5.7l1.4-1.4"/></svg>
+        </button>
+        <button class="btn" id="btnPause" type="button" aria-pressed="false">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="4" y="3" width="3" height="10" rx="1"/><rect x="9" y="3" width="3" height="10" rx="1"/></svg>
+          <span id="btnPauseText">Tạm dừng</span>
+        </button>
+        <div class="clock" aria-live="off">
+          <span class="clock-time mono" id="clockTime">--:--:--</span>
+          <span class="clock-date" id="clockDate">—</span>
+        </div>
+      </div>
+    </header>
+
+    <main class="content">
+      <div class="msg msg-warn" id="versionWarn" role="alert" hidden></div>
+      <div class="page" id="page-dashboard" data-title="Tổng quan">
+      <!-- Status cards -->
+      <section class="cards" aria-label="Trạng thái hệ thống">
+        <article class="card stat">
+          <header class="stat-head"><span>Camera</span><span class="tag">DEMO</span></header>
+          <div class="stat-value"><span class="dot dot-ok" id="camDot" aria-hidden="true"></span><span class="status-ok" id="camText">ĐÃ KẾT NỐI</span></div>
+          <p class="stat-sub" id="camSub">OV5640 · ảnh xám 160 × 120</p>
+        </article>
+        <article class="card stat">
+          <header class="stat-head"><span>FPGA</span><span class="tag">DEMO</span></header>
+          <div class="stat-value"><span class="dot dot-ok" id="fpgaDot" aria-hidden="true"></span><span class="status-ok" id="fpgaText">ĐÃ KẾT NỐI</span></div>
+          <p class="stat-sub" id="fpgaSub">Tang Nano 20K · GW2AR-18C</p>
+        </article>
+        <article class="card stat">
+          <header class="stat-head"><span>ESP32-S3</span><span class="tag">DEMO</span></header>
+          <div class="stat-value"><span class="dot dot-ok" id="espDot" aria-hidden="true"></span><span class="status-ok" id="espText">ĐÃ KẾT NỐI</span></div>
+          <p class="stat-sub" id="espSub">Thu ảnh · gửi sang FPGA qua SPI</p>
+        </article>
+        <article class="card stat" id="cardDetection">
+          <header class="stat-head"><span>Kết quả hiện tại</span><span class="tag">DEMO</span></header>
+          <div class="stat-value"><span class="dot dot-ok" id="detDot" aria-hidden="true"></span><span class="status-ok" id="detText">BÌNH THƯỜNG</span></div>
+          <p class="stat-sub">Sau bộ lọc 5/7 · f<sub>q</sub> <span class="mono" id="detScore">—</span></p>
+        </article>
+        <article class="card stat">
+          <header class="stat-head"><span id="fpsLabel">Tốc độ khung hình</span><span class="tag">DEMO</span></header>
+          <div class="stat-value"><span class="mono big" id="fpsValue">12,5</span><span class="unit" id="fpsUnit">khung/s</span></div>
+          <p class="stat-sub" id="fpsSub">Cấu hình danh định của camera, không phải số đo</p>
+        </article>
+        <article class="card stat">
+          <header class="stat-head"><span>Số lần báo động</span><span class="tag">DEMO</span></header>
+          <div class="stat-value"><span class="mono big" id="eventCount">0</span><span class="unit">trong phiên</span></div>
+          <p class="stat-sub">Đếm mỗi lần bộ lọc 5/7 bật báo động</p>
+        </article>
+      </section>
+
+      <!-- Camera + events -->
+      <section class="grid-2">
+        <article class="card panel">
+          <header class="panel-head">
+            <div>
+              <h2>Giám sát camera</h2>
+              <p class="panel-sub" id="camPanelSub">Camera hành lang · lưới chuyển động 4 × 4 (48 đặc trưng)</p>
+            </div>
+            <div class="legend" id="camLegend">
+              <span class="legend-item"><span class="swatch swatch-grid" aria-hidden="true"></span>Mức chuyển động |v| của ô</span>
+            </div>
+            <div class="cam-tools" id="camTools" role="toolbar" aria-label="Công cụ ảnh camera" hidden>
+              <button class="tool-btn" type="button" id="camAdjBtn" aria-expanded="false" aria-controls="camAdjPanel">
+                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h8M15 5h2M3 10h3M10 10h7M3 15h9M16 15h1"/><circle cx="13" cy="5" r="2"/><circle cx="8" cy="10" r="2"/><circle cx="14" cy="15" r="2"/></svg>
+                <span>Chỉnh ảnh</span>
+              </button>
+              <button class="tool-btn" type="button" id="camSnapBtn" title="Tải ảnh đang hiển thị về máy (PNG)">
+                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7h3l1.5-2h5L14 7h3v9H3z"/><circle cx="10" cy="11.5" r="3"/></svg>
+                <span>Chụp ảnh</span>
+              </button>
+              <button class="tool-btn" type="button" id="camFullBtn" title="Xem khung camera toàn màn hình">
+                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8V3h5M12 3h5v5M17 12v5h-5M8 17H3v-5"/></svg>
+                <span id="camFullText">Toàn màn hình</span>
+              </button>
+            </div>
+          </header>
+          <div class="video">
+            <canvas id="cameraCanvas" width="1280" height="720" aria-label="Khung camera minh họa với lưới chuyển động"></canvas>
+            <canvas id="camLive" width="160" height="120" aria-label="Ảnh camera thật từ ESP32-S3" hidden></canvas>
+            <span class="video-badge badge-demo" id="videoDemo">DỮ LIỆU DEMO</span>
+            <span class="video-badge badge-rec" id="videoRec" hidden><span class="rec-dot" aria-hidden="true"></span>ĐANG GHI</span>
+            <div class="video-empty" id="videoEmpty" hidden>
+              <strong id="videoEmptyTitle">Không có hình ảnh ở chế độ này</strong>
+              <span id="videoEmptyText">Cổng ảnh xem trước của ESP32-S3 chưa được nối vào backend. Kết quả phát hiện bên dưới lấy từ UART của FPGA.</span>
+            </div>
+            <span class="video-badge badge-state state-ok" id="videoState">BÌNH THƯỜNG</span>
+            <div class="video-foot mono">
+              <span id="videoTime">--:--:--.---</span>
+              <span id="videoAdjTag" class="adj-tag" hidden>đã chỉnh hiển thị</span>
+              <span id="videoInfo">cặp số <span id="pairNo">0</span></span>
+            </div>
+          </div>
+          <section class="cam-adjust" id="camAdjPanel" aria-labelledby="camAdjTitle" hidden>
+            <header class="cam-adjust-head">
+              <div>
+                <h3 id="camAdjTitle">Chỉnh hiển thị</h3>
+                <p>Chỉ thay đổi ảnh trên trình duyệt này. Ảnh ESP32 gửi sang FPGA không đổi, kết quả phát hiện không bị ảnh hưởng.</p>
+              </div>
+              <div class="cam-adjust-actions">
+                <button class="tool-btn" type="button" id="camCompare" title="Giữ chuột (hoặc giữ phím Space) để xem ảnh gốc chưa chỉnh">Giữ để xem ảnh gốc</button>
+                <button class="tool-btn" type="button" id="camReset">Đặt lại</button>
+              </div>
+            </header>
+            <div class="presets" role="group" aria-label="Chế độ có sẵn" id="camPresets"></div>
+            <div class="adj-grid">
+              <fieldset class="adj-group">
+                <legend>Ánh sáng</legend>
+                <label class="switch"><input type="checkbox" data-adj="autoLevel"><span>Tự cân sáng</span><small>tự đưa độ sáng chung của ảnh về mức vừa, như chế độ tự phơi sáng của máy ảnh</small></label>
+                <label class="slider"><span>Độ sáng</span><output data-out="brightness">0</output><input type="range" min="-50" max="50" step="1" value="0" data-adj="brightness"></label>
+                <label class="slider"><span>Tương phản</span><output data-out="contrast">0</output><input type="range" min="-50" max="100" step="1" value="0" data-adj="contrast"></label>
+                <label class="slider"><span>Giảm chói</span><output data-out="highlights">0</output><input type="range" min="0" max="100" step="1" value="0" data-adj="highlights"></label>
+                <label class="slider"><span>Làm sáng vùng tối</span><output data-out="shadows">0</output><input type="range" min="0" max="100" step="1" value="0" data-adj="shadows"></label>
+              </fieldset>
+              <fieldset class="adj-group">
+                <legend>Màu và chi tiết</legend>
+                <label class="slider"><span>Độ bão hòa màu</span><output data-out="saturation">0</output><input type="range" min="-100" max="100" step="1" value="0" data-adj="saturation"></label>
+                <label class="slider"><span>Độ nét</span><output data-out="sharpness">0</output><input type="range" min="0" max="100" step="1" value="0" data-adj="sharpness"></label>
+                <label class="slider"><span>Giảm nhiễu</span><output data-out="denoise">0</output><input type="range" min="0" max="100" step="1" value="0" data-adj="denoise"></label>
+              </fieldset>
+              <fieldset class="adj-group">
+                <legend>Hướng ảnh và biểu đồ sáng</legend>
+                <div class="flip-row">
+                  <label class="switch"><input type="checkbox" data-adj="flipH"><span>Lật ngang</span></label>
+                  <label class="switch"><input type="checkbox" data-adj="flipV"><span>Lật dọc</span></label>
+                </div>
+                <div class="histo">
+                  <canvas id="camHist" width="256" height="56" aria-label="Biểu đồ độ sáng của ảnh đang hiển thị"></canvas>
+                  <div class="histo-scale"><span>tối</span><span>sáng</span></div>
+                  <p id="camHistNote" class="histo-note">Chưa có ảnh.</p>
+                </div>
+              </fieldset>
+            </div>
+          </section>
+        </article>
+
+        <article class="card panel events">
+          <header class="panel-head">
+            <div>
+              <h2>Kết quả gần đây</h2>
+              <p class="panel-sub" id="eventsSub">Mỗi giây lấy một cặp khung · DEMO</p>
+            </div>
+          </header>
+          <div class="table-wrap">
+            <table class="events-table">
+              <thead>
+                <tr>
+                  <th scope="col">Thời gian</th>
+                  <th scope="col" class="num">f<sub>q</sub></th>
+                  <th scope="col" class="num">Cờ FPGA</th>
+                  <th scope="col">Lọc 5/7</th>
+                  <th scope="col">Kết luận</th>
+                </tr>
+              </thead>
+              <tbody id="eventsBody">
+                <tr class="empty"><td colspan="5">Đang chờ cặp khung đầu tiên…</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </article>
+      </section>
+
+      <!-- Score chart -->
+      <section class="card panel">
+        <header class="panel-head">
+          <div>
+            <h2>Điểm bất thường</h2>
+            <p class="panel-sub" id="chartSub">Điểm quyết định f<sub>q</sub> của từng cặp khung, 30 s gần nhất · DỮ LIỆU DEMO. Cặp bị gắn cờ khi f<sub>q</sub> &lt; THR_Q.</p>
+          </div>
+          <div class="legend">
+            <span class="legend-item"><span class="swatch swatch-line" aria-hidden="true"></span>f<sub>q</sub></span>
+            <span class="legend-item"><span class="swatch swatch-thr" aria-hidden="true"></span>THR_Q = −0,897</span>
+            <span class="legend-item"><span class="swatch swatch-flag" aria-hidden="true"></span>Cờ FPGA = 1</span>
+            <span class="legend-item"><span class="swatch swatch-alarm" aria-hidden="true"></span>Báo động 5/7</span>
+          </div>
+        </header>
+        <div class="chart" id="scoreChart" role="img" aria-label="Biểu đồ điểm quyết định theo thời gian, có đường ngưỡng"></div>
+        <p class="chart-note" id="chartNote">THR_Q là ngưỡng lưu trong tham số mô hình (ocsvm_params.vh). Đường điểm số là dữ liệu giả lập, không phải số đo.</p>
+      </section>
+
+      <!-- Pipeline -->
+      <section class="card panel">
+        <header class="panel-head">
+          <div>
+            <h2>Đường xử lý</h2>
+            <p class="panel-sub">Mỗi bước chạy ở đâu. Trang web chỉ hiển thị kết quả nhận được, không chạy lại OC-SVM.</p>
+          </div>
+        </header>
+        <ol class="pipeline" aria-label="Đường xử lý từ camera tới trang web">
+          <li class="stage zone-edge">
+            <span class="zone">Camera và vi điều khiển</span>
+            <div class="steps">
+              <div class="step"><strong>OV5640</strong><span>Ảnh xám 160 × 120</span></div>
+              <div class="step"><strong>ESP32-S3</strong><span>Thu ảnh</span></div>
+            </div>
+          </li>
+          <li class="link"><i aria-hidden="true"></i><i aria-hidden="true"></i><span>SPI</span></li>
+          <li class="stage zone-fpga">
+            <span class="zone">Tang Nano 20K FPGA</span>
+            <div class="steps">
+              <div class="step"><strong>Horn–Schunck</strong><span>Luồng quang học, 64 vòng lặp</span></div>
+              <div class="step"><strong>48 đặc trưng chuyển động</strong><span>4 × 4 ô × (ū, v̄, |v|)</span></div>
+              <div class="step"><strong>RBF One-Class SVM</strong><span>f<sub>q</sub> và cờ bất thường</span></div>
+            </div>
+          </li>
+          <li class="link"><i aria-hidden="true"></i><i aria-hidden="true"></i><span>UART</span></li>
+          <li class="stage zone-pc">
+            <span class="zone">PC</span>
+            <div class="steps">
+              <div class="step"><strong>Bộ lọc 5/7</strong><span>Bật khi ≥ 5 trong 7 cờ gần nhất, tắt khi còn ≤ 1 (tính trên FPGA)</span></div>
+              <div class="step is-here"><strong>Trang web</strong><span>Chỉ hiển thị</span></div>
+            </div>
+          </li>
+        </ol>
+      </section>
+
+      <footer class="foot" id="footText">
+        Bản demo. Trạng thái, điểm số, cờ và sự kiện đều là giả lập cho tới khi nối nguồn dữ liệu UART.
+      </footer>
+      </div>
+
+      <div class="page" id="page-analytics" data-title="Thống kê" hidden></div>
+      <div class="page" id="page-events" data-title="Lịch sử sự kiện" hidden></div>
+      <div class="page" id="page-hardware" data-title="Phần cứng" hidden></div>
+      <div class="page" id="page-settings" data-title="Cài đặt" hidden></div>
+      <div class="chart-tip" id="chartTip" role="status" hidden></div>
+      <dialog class="player" id="clipPlayer" aria-labelledby="clipTitle">
+        <header class="player-head">
+          <div><h2 id="clipTitle">Video bất thường</h2><p id="clipSub"></p></div>
+          <button class="tool-btn" type="button" id="clipClose" aria-label="Đóng">Đóng</button>
+        </header>
+        <div class="player-stage">
+          <canvas id="clipCanvas" width="640" height="480" aria-label="Khung hình của video"></canvas>
+          <span class="video-badge badge-state state-ok" id="clipState">BÌNH THƯỜNG</span>
+          <div class="video-foot mono"><span id="clipClock">--:--:--.---</span><span id="clipFq"></span></div>
+        </div>
+        <div class="player-timeline">
+          <div class="track" id="clipTrack" aria-hidden="true"></div>
+          <input type="range" id="clipSeek" min="0" max="0" value="0" step="1" aria-label="Vị trí trong video">
+        </div>
+        <div class="player-controls">
+          <button class="tool-btn" type="button" id="clipPrev" title="Khung trước (phím ←)" aria-label="Khung trước">◀︎◀︎</button>
+          <button class="tool-btn btn-play" type="button" id="clipPlay" title="Phát / tạm dừng (phím Space)">Phát</button>
+          <button class="tool-btn" type="button" id="clipNext" title="Khung sau (phím →)" aria-label="Khung sau">▶︎▶︎</button>
+          <span class="mono player-pos" id="clipPos">0,0 / 0,0 s</span>
+          <label class="player-speed">Tốc độ
+            <select id="clipSpeed"><option value="0.25">0,25×</option><option value="0.5">0,5×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
+          </label>
+          <label class="check"><input type="checkbox" id="clipAdj" checked> Áp dụng chỉnh hiển thị</label>
+          <span class="spacer"></span>
+          <a class="tool-btn" id="clipDownload" href="#" download>Tải file AVI</a>
+        </div>
+        <p class="note player-note">Vạch đỏ trên thanh thời gian: khoảng bộ lọc 5/7 đang báo động. Video gồm vài giây trước khi báo động để thấy điều gì dẫn tới bất thường.</p>
+      </dialog>
+    </main>
+  </div>
+</div>
+
+<script src="assets/js/demo-source.js"></script>
+<script src="assets/js/backend-source.js"></script>
+<script src="assets/js/score-chart.js"></script>
+<script src="assets/js/camera-view.js"></script>
+<script src="assets/js/camera-live.js"></script>
+<script src="assets/js/store.js"></script>
+<script src="assets/js/ui.js"></script>
+<script src="assets/js/hardware-info.js"></script>
+<script src="assets/js/clip-player.js"></script>
+<script src="assets/js/pages/events.js"></script>
+<script src="assets/js/pages/analytics.js"></script>
+<script src="assets/js/pages/hardware.js"></script>
+<script src="assets/js/pages/settings.js"></script>
+<script src="assets/js/app.js"></script>
+<script src="assets/js/camera-tools.js"></script>
+<script src="assets/js/router.js"></script>
+<script src="assets/js/theme.js"></script>
+</body>
+</html>

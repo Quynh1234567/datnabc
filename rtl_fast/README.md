@@ -16,7 +16,7 @@ hay các project Gowin đang có. Chi tiết từng dòng: `thay_doi.diff`.
 | `sys/hs_system_top.v` | Chọn hệ số rPLL theo `CLK_HZ`: 54 MHz (0, 1, 16), 63 MHz (2, 6, 16), 64,8 MHz (4, 11, 8) | |
 
 Không đổi: định dạng số, thứ tự tính, mọi kết quả (khớp từng bit). Số chu kỳ mỗi cặp gần như giữ nguyên:
-3 117 133 so với 3 116 862 (+271 chu kỳ, +0,009 %).
+3 117 118 (và +256 chu kỳ, khớp BC Bảng 3-6)
 
 ## Kiểm chứng đã chạy (Icarus Verilog 12, véc-tơ Golden case_00…07)
 
@@ -24,7 +24,7 @@ Không đổi: định dạng số, thứ tự tính, mọi kết quả (khớp 
 - `deriv`: 8 ca × 2 → 16/16 PASS
 - `iter64` (N = 64): case_00, case_01 × 2 → 4/4 PASS, u v khớp uv_final
 - Toàn hệ thống `tb_hs_system` (SPI → SDRAM mô hình → HS → OC-SVM → UART), case_01: PASS,
-  `SD E=0000`, quyết định OC-SVM và 48 đặc trưng khớp Golden, HS 3 117 133 chu kỳ
+  3 117 118 (và +256 chu kỳ, khớp BC Bảng 3-6)
 
 Fmax từng khối (nextpnr-himbaechel GW2AR-18, chỉ để **so sánh tương đối** – nextpnr lạc quan hơn Gowin nhiều):
 

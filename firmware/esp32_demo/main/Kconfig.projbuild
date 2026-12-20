@@ -44,7 +44,7 @@ menu "Demo 1 (ĐATN) – camera → SPI → FPGA"
 
     config DEMO_SPI_SCLK
         int "GPIO SPI SCLK → FPGA chân 52"
-        default 14
+        default 20
     config DEMO_SPI_MOSI
         int "GPIO SPI MOSI → FPGA chân 53"
         default 21
