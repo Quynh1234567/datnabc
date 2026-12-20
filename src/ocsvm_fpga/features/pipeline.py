@@ -70,7 +70,11 @@ def hw_params(cfg) -> "HQ.HSParams":
     num_iter = 64 → đúng HQ.DEFAULT → hash cache và mô hình cũ không đổi."""
     from dataclasses import replace
     n = int(cfg.optical_flow.num_iter)
-    return HQ.DEFAULT if n == HQ.DEFAULT.n_iter else replace(HQ.DEFAULT, n_iter=n)
+    # quét định dạng u, v (Qm.n): optical_flow.uv_int = m, uv_frac = n; mặc định Q6.6 của RTL
+    fu = int(cfg.optical_flow.get("uv_frac", HQ.DEFAULT.fu))
+    wu = int(cfg.optical_flow.get("uv_int", HQ.DEFAULT.wu - HQ.DEFAULT.fu - 1)) + fu + 1
+    p = replace(HQ.DEFAULT, n_iter=n, fu=fu, wu=wu)
+    return HQ.DEFAULT if p == HQ.DEFAULT else p
 
 
 def threshold_grid(cfg) -> list[float]:
@@ -151,7 +155,7 @@ def hw_pair_features(g1: np.ndarray, g2: np.ndarray, lut=None, p=None) -> tuple[
     """Hai ảnh đã Gauss số nguyên → (48 đặc trưng Q5.10 int16 sau nén log, |v| trung bình px).
     Giống từng bit khối trích đặc trưng trên FPGA. p = hw_params(cfg) (mặc định HQ.DEFAULT, 64 vòng)."""
     tr = HQ.features_q(g1, g2, HQ.DEFAULT if p is None else p, lut=lut)
-    return tr.log_q.astype(np.int16), float(tr.mag.mean()) / (1 << HQ.DEFAULT.fu)
+    return tr.log_q.astype(np.int16), float(tr.mag.mean()) / (1 << (HQ.DEFAULT if p is None else p).fu)
 
 
 def frames_cache_root(cfg, out_root: Path | None) -> Path | None:

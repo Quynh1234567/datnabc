@@ -1,0 +1,26 @@
+diff --git a/scripts/22_hs_iter_sweep.py b/scripts/22_hs_iter_sweep.py
+index ef71ce9..ed2477f 100644
+--- a/scripts/22_hs_iter_sweep.py
++++ b/scripts/22_hs_iter_sweep.py
+@@ -40,9 +40,9 @@ from ocsvm_fpga.quantization.golden_model import FixedPointOCSVM  # noqa: E402
+ from ocsvm_fpga.utils import save_json  # noqa: E402
+ 
+ CHECKPOINTS = (8, 16, 24, 32, 48, 64, 96, 128, 192)
+-# Thời gian trên FPGA (tài liệu kiến trúc RTL, mục 3): mỗi vòng 19 200 điểm × 2 chu kỳ ở 100 MHz
+-# + xả pipeline, refresh, đổi hàng SDRAM ≈ 0,43 ms; cộng DERIV + FEAT + OC-SVM ≈ 0,5 ms.
+-MS_PER_ITER, MS_FIXED, BUDGET_MS = 0.43, 0.5, 80.0
++# Thời gian trên FPGA theo bitstream cuối (63 MHz, báo cáo Bảng 3-3): mỗi vòng ≈ 48 686 chu kỳ = 0,773 ms;
++# phần cố định (đạo hàm còn lại + FEAT + OC-SVM) = 49,489 − 64 × 0,773 ≈ 0,03 ms.
++MS_PER_ITER, MS_FIXED, BUDGET_MS = 0.773, 0.03, 80.0
+ 
+ 
+ def fpga_ms(n: int) -> float:
+@@ -156,7 +156,7 @@ def write_converge(res, meta, run_dir: Path):
+     L = ["# Quét số vòng Horn–Schunck – độ hội tụ", "",
+          f"{meta['pairs']} cặp khung (nửa train, nửa test), Golden Model số nguyên (đặc tả "
+          f"{HQ.SPEC_VERSION}). Tham chiếu \"đã hội tụ\" = **{nmax} vòng**. "
+-         f"Thời gian FPGA ước lượng = {MS_FIXED} + {MS_PER_ITER}·N ms (100 MHz, tài liệu kiến trúc RTL mục 3).", "",
++         f"Thời gian FPGA ước lượng = {MS_FIXED} + {MS_PER_ITER}·N ms (63 MHz, theo số chu kỳ đo ở Bảng 3-3).", "",
+          "| N | Sai số dòng TB (px) | … ở điểm chuyển động ≥ 0,5 px | Sai số tương đối | "
+          "Sai số z TB (σ) | z p95 (σ) | Cờ đổi so với N=64 * | FPGA (ms) |",
+          "|---|---|---|---|---|---|---|---|"]

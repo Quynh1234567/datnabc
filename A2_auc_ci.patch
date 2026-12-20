@@ -1,0 +1,139 @@
+diff --git a/scripts/21_hs_auc.py b/scripts/21_hs_auc.py
+index f453940..3aece06 100644
+--- a/scripts/21_hs_auc.py
++++ b/scripts/21_hs_auc.py
+@@ -34,7 +34,7 @@ from ocsvm_fpga.cli import base_parser, get_splits, load_detector_checked, setup
+ from ocsvm_fpga.config import resolve_path  # noqa: E402
+ from ocsvm_fpga.data.dataset import find_annotation, load_frame_labels, load_test_classes  # noqa: E402
+ from ocsvm_fpga.data.video_reader import video_info  # noqa: E402
+-from ocsvm_fpga.evaluation.metrics import frame_metrics, per_video_auc, video_level_auc  # noqa: E402
++from ocsvm_fpga.evaluation.metrics import bootstrap_auc_ci, frame_metrics, per_video_auc, video_level_auc  # noqa: E402
+ from ocsvm_fpga.features.pipeline import frames_signature, load_sensor_frames, load_split  # noqa: E402
+ from ocsvm_fpga.hwmodel import hs_q as HQ, preproc_q as PQ  # noqa: E402
+ from ocsvm_fpga.models.base import smooth_per_video  # noqa: E402
+@@ -147,10 +147,13 @@ def load_hw(items, cfg, out_root, sig) -> dict:
+ 
+ # --------------------------------------------------------------------------- đánh giá
+ 
+-def path_metrics(name, y, raw, vid, det, classes=None, stems=None):
++def path_metrics(name, y, raw, vid, det, classes=None, stems=None, n_boot=1000):
+     sm = smooth_per_video(raw, vid, det.smoothing)
+     r = {"name": name, "raw": frame_metrics(y, raw, det.threshold), "smoothed": frame_metrics(y, sm, det.threshold),
+          "per_video_auc": per_video_auc(y, sm, vid)}
++    if n_boot:  # KTC 95 % lấy mẫu lại theo video (khung trong một video tương quan, không lấy lẻ khung)
++        r["ci95_raw"] = bootstrap_auc_ci(y, raw, vid, n_boot=n_boot)
++        r["ci95_smoothed"] = bootstrap_auc_ci(y, sm, vid, n_boot=n_boot)
+     vl = video_level_auc(y, sm, vid)
+     if vl is not None:
+         r["video_level_auc"] = vl[0]
+@@ -178,11 +181,13 @@ def report(path, s):
+          f"Thời gian {s['time']} · {s['test_videos']} video Test có nhãn · tham số HS: {s['hs_params']} · "
+          f"làm mượt k = {s['smoothing']} · ngưỡng score {s['threshold']:.5f}", "",
+          "## AUC mức khung trên Test", "",
+-         "| Đường | Số cặp | AUC (làm mượt) | AUC thô | EER | AUC TB theo video | AUC mức video | P | R | F1 |",
+-         "|---|---|---|---|---|---|---|---|---|---|"]
++         "| Đường | Số cặp | AUC (làm mượt) | KTC 95 % | AUC thô | KTC 95 % | EER | AUC TB theo video | AUC mức video | P | R | F1 |",
++         "|---|---|---|---|---|---|---|---|---|---|---|---|"]
++    ci = lambda c: "–" if not c else f"{c[0]:.4f}–{c[1]:.4f}"  # noqa: E731
+     for r in P:
+         sm = r["smoothed"]
+-        L.append(f"| {r['name']} | {sm['n_frames']} | **{f(sm.get('auc'))}** | {f(r['raw'].get('auc'))} | "
++        L.append(f"| {r['name']} | {sm['n_frames']} | **{f(sm.get('auc'))}** | {ci(r.get('ci95_smoothed'))} | "
++                 f"{f(r['raw'].get('auc'))} | {ci(r.get('ci95_raw'))} | "
+                  f"{f(sm.get('eer'))} | {f(r['per_video_auc'])} | {f(r.get('video_level_auc'))} | "
+                  f"{sm['precision']:.3f} | {sm['recall']:.3f} | {sm['f1']:.3f} |")
+     L += ["", f"Cặp khung chung giữa đường gốc và đường phần cứng: {s['common']['n']} "
+@@ -213,6 +218,7 @@ def main():
+     ap.add_argument("--splits", nargs="*", default=["val", "test"], help="tập cần trích HS số nguyên")
+     ap.add_argument("--max-videos", type=int, default=0, help="chỉ dùng N video đầu mỗi tập (thử nhanh)")
+     ap.add_argument("--tol", type=float, default=0.01, help="AUC được phép giảm tối đa để giữ mô hình cũ")
++    ap.add_argument("--boot", type=int, default=1000, help="số lần bootstrap cho KTC 95 %% của AUC (0 = bỏ qua)")
+     args = ap.parse_args()
+     cfg, out, log, rng = setup(args, "21_hs_auc")
+     det = load_detector_checked(cfg, out)
+@@ -249,15 +255,15 @@ def main():
+     mb = ~np.isin(base["video_id"], held)
+     b_y, b_vid, b_fid = base["y"][mb], base["video_id"][mb], base["frame_idx"][mb]
+     r_base, sm_base = path_metrics("(1) Gốc: số thực → mô hình số thực", b_y,
+-                                   det.score(base["X"][mb], smooth=False), b_vid, det, classes, stems)
++                                   det.score(base["X"][mb], smooth=False), b_vid, det, classes, stems, n_boot=args.boot)
+     # (2), (3) HS số nguyên
+     hw = load_hw(splits["test"], cfg, out, sig)
+     mh = ~np.isin(hw["video_id"], held)
+     h_y, h_vid, h_fid = hw["y"][mh], hw["video_id"][mh], hw["frame_idx"][mh]
+     s_float, s_fx, f_q = hw_scores(hw["log_q"][mh])
+-    r_hsf, _ = path_metrics("(2) HS số nguyên → mô hình số thực", h_y, s_float, h_vid, det, classes, stems)
++    r_hsf, _ = path_metrics("(2) HS số nguyên → mô hình số thực", h_y, s_float, h_vid, det, classes, stems, n_boot=args.boot)
+     r_hw, sm_hw = path_metrics("(3) Phần cứng: HS số nguyên → OC-SVM số nguyên", h_y, s_fx, h_vid, det,
+-                               classes, stems)
++                               classes, stems, n_boot=args.boot)
+     flag_raw = fx.anomaly_q(f_q)
+     log.info(f"Kiểm tra: cờ f_q < thr_q trùng score thô > ngưỡng ở {np.mean(flag_raw == (s_fx > det.threshold)):.4%} cặp")
+ 
+@@ -298,8 +304,8 @@ def main():
+     save_json(s, rep / "summary.json")
+     report(rep / "report.md", s)
+     for r in s["paths"]:
+-        log.info(f"{r['name']:<48} AUC = {r['smoothed'].get('auc', float('nan')):.4f} "
+-                 f"(thô {r['raw'].get('auc', float('nan')):.4f}) · {r['smoothed']['n_frames']} cặp")
++        log.info(f"{r['name']:<48} AUC = {r['smoothed'].get('auc', float('nan')):.4f} {r.get('ci95_smoothed')} "
++                 f"(thô {r['raw'].get('auc', float('nan')):.4f} {r.get('ci95_raw')}) · {r['smoothed']['n_frames']} cặp")
+     log.info(f"Cặp chung {common['n']}: cờ trùng {common['flag_agree_pct']:.2f}%, tương quan {common['score_corr']:.4f}")
+     if val:
+         log.info("Báo động giả val: " + " | ".join(f"{k} {x:.3%}" for k, x in val["far"].items()))
+diff --git a/scripts/44_test_scene_model.py b/scripts/44_test_scene_model.py
+index 89c0186..396e2e2 100644
+--- a/scripts/44_test_scene_model.py
++++ b/scripts/44_test_scene_model.py
+@@ -25,6 +25,7 @@ import numpy as np  # noqa: E402
+ from sklearn.metrics import roc_auc_score, roc_curve  # noqa: E402
+ 
+ from ocsvm_fpga.cli import base_parser, setup  # noqa: E402
++from ocsvm_fpga.evaluation.metrics import bootstrap_auc_ci  # noqa: E402
+ from ocsvm_fpga.models.base import AnomalyDetector  # noqa: E402
+ 
+ ROOT = Path(__file__).resolve().parents[1]
+@@ -64,6 +65,8 @@ def main():
+     ap.add_argument("--hold", type=float, default=0.3, help="phần cuối mỗi file normal dùng để hiệu chỉnh ngưỡng")
+     ap.add_argument("--calib-pct", type=float, default=2.0, help="như launcher: ngưỡng = phân vị (100−p) của điểm bình thường")
+     ap.add_argument("--no-video", action="store_true")
++    ap.add_argument("--boot", type=int, default=1000, help="số lần bootstrap cho KTC 95 %% của AUC (0 = bỏ qua)")
++    ap.add_argument("--block-s", type=float, default=10.0, help="độ dài khối (giây) khi bootstrap")
+     args = ap.parse_args()
+     cfg, src_out, log, _ = setup(args, "44_test_scene")
+     sd = Path(args.scene_dir)
+@@ -97,7 +100,13 @@ def main():
+         sn = np.concatenate([v[~np.isnan(v)] for (g, _), v in sc.items() if g == "normal"])
+         sa = np.concatenate([v[~np.isnan(v)] for (g, _), v in sc.items() if g == "abnormal"])
+         y, s = np.r_[np.zeros(len(sn)), np.ones(len(sa))], np.r_[sn, sa]
++        # Chỉ 3 file test → lấy mẫu lại theo khối block_s giây trong từng file (cùng thứ tự với sn, sa ở trên)
++        t_of = {(g, p["name"]): p["t"] for g, parts in (("normal", tn), ("abnormal", ta)) for p in parts}
++        blk = np.concatenate([k * 100000 + (t_of[key][~np.isnan(v)] // args.block_s).astype(np.int64)
++                              for g in ("normal", "abnormal")
++                              for k, (key, v) in enumerate(sc.items()) if key[0] == g])
+         r = {"n_sv": int(det.model.n_sv), "auc": float(roc_auc_score(y, s)), "roc": roc_curve(y, s)[:2],
++             "auc_ci95": bootstrap_auc_ci(y, s, blk, n_boot=args.boot) if args.boot else None,
+              "thr_default": float(det.threshold), "thr_calib": thr_cal, "pairs_normal": len(sn), "pairs_abnormal": len(sa)}
+         for tag, thr in (("default", det.threshold), ("calib", thr_cal)):
+             per = {}
+@@ -127,14 +136,16 @@ def main():
+          f"Ngưỡng hiệu chỉnh: phân vị {100 - args.calib_pct:g} % điểm của {len(cal)} cặp bình thường "
+          f"(30 % cuối các file data/scene/normal), giống nút Hiệu chỉnh trên launcher.", "",
+          "## Tổng hợp", "",
+-         "| Mô hình | SV | AUC test | Ngưỡng | Báo giả thô | Báo giả sau lọc 5/7 | Phát hiện thô | Phát hiện sau lọc 5/7 | File bất thường có báo động |",
+-         "|---|---|---|---|---|---|---|---|---|"]
++         "| Mô hình | SV | AUC test | KTC 95 % | Ngưỡng | Báo giả thô | Báo giả sau lọc 5/7 | Phát hiện thô | Phát hiện sau lọc 5/7 | File bất thường có báo động |",
++         "|---|---|---|---|---|---|---|---|---|---|"]
+     for m, r in res.items():
+         for tag, lab in (("default", "mặc định"), ("calib", "hiệu chỉnh")):
+-            L.append(f"| {m} | {r['n_sv']} | {r['auc']:.4f} | {lab} | {pc(r[f'{tag}_normal_raw'])} | "
++            ci = "–" if not r["auc_ci95"] else f"{r['auc_ci95'][0]:.4f}–{r['auc_ci95'][1]:.4f}"
++            L.append(f"| {m} | {r['n_sv']} | {r['auc']:.4f} | {ci} | {lab} | {pc(r[f'{tag}_normal_raw'])} | "
+                      f"{pc(r[f'{tag}_normal_smooth'])} | {pc(r[f'{tag}_abnormal_raw'])} | {pc(r[f'{tag}_abnormal_smooth'])} | "
+                      f"{r[f'{tag}_abnormal_files_alarm']}/{na} |")
+-    L += ["", "- *Báo giả* = % cặp ảnh của file bình thường bị gắn cờ; *phát hiện* = % cặp của file bất thường được gắn cờ.",
++    L += ["", f"- *KTC 95 %*: bootstrap {args.boot} lần, lấy mẫu lại theo khối {args.block_s:g} s trong từng file.",
++          "- *Báo giả* = % cặp ảnh của file bình thường bị gắn cờ; *phát hiện* = % cặp của file bất thường được gắn cờ.",
+           "- *Sau lọc 5/7*: như màn hình demo (đỏ khi ≥ 5 trong 7 kết quả gần nhất có cờ, về xanh khi ≤ 1).",
+           "- *File bất thường có báo động*: số file bất thường mà màn hình demo có chuyển đỏ ít nhất một lần.",
+           "", "## Từng file (mô hình mới, ngưỡng hiệu chỉnh)", "",

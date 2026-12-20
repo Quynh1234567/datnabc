@@ -31,7 +31,7 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 RE_HS = re.compile(r"HS N=([0-9A-F]{4}) Q=([0-9A-F]{2}) C=([0-9A-F]{8}) T=([0-9A-F]{8}) F=([0-9A-F]{8}) "
-                   r"A=([0-9A-F]) S=([0-9A-F]{8}) Z=([0-9A-F]{4}) D=([0-9A-F]{2}) R=([0-9A-F]{4})")
+                   r"A=([0-9A-F]) S=([0-9A-F]{8}) Z=([0-9A-F]{4}) D=([0-9A-F]{2}) R=([0-9A-F]{4})(?: L=([0-9A-F]))?")   # L: cảnh báo 5/7 trên FPGA (bitstream có alarm57)
 RE_SD = re.compile(r"SD E=([0-9A-F]{4}) W=([0-9A-F]{4}) K=([0-9A-F]{2})")
 RE_F = re.compile(r"F seq=(\d+) ts=(-?\d+) dt=(-?\d+) g=(\d+) s=(\d+) fl=(\d+) d=(\S+)")
 
@@ -171,10 +171,10 @@ def reader(port: str, baud: int, tag: str, q: queue.Queue, stop: threading.Event
             continue
         m = RE_HS.search(raw)
         if m:
-            n, qs, c, tt, f, a, s, z, d, r = m.groups()
+            n, qs, c, tt, f, a, s, z, d, r, lf = m.groups()
             q.put(("hs", tag, {"t": t, "N": int(n, 16), "seq": int(qs, 16), "C": int(c, 16), "T": int(tt, 16),
                                "F": s32(int(f, 16)), "A": int(a, 16), "S": int(s, 16), "Z": int(z, 16),
-                               "D": int(d, 16), "R": int(r, 16)}))
+                               "D": int(d, 16), "R": int(r, 16), "L": int(lf, 16) if lf else None}))
             continue
         m = RE_SD.search(raw)
         if m:
@@ -233,7 +233,7 @@ def main():
     run = Path(a.out) / time.strftime("%Y%m%d_%H%M%S")
     run.mkdir(parents=True, exist_ok=True)
     f_hs = open(run / "fpga_results.csv", "w", encoding="utf-8")
-    f_hs.write("pc_time,N,seq,C,T,f_q,A,S,Z,D,R,hs_ms,lat_ms\n")
+    f_hs.write("pc_time,N,seq,C,T,f_q,A,S,Z,D,R,hs_ms,lat_ms,L\n")
     f_es = open(run / "esp_frames.csv", "w", encoding="utf-8")
     f_es.write("pc_time,seq,gauss_us,spi_us,flags,pacer\n")
 
@@ -303,7 +303,7 @@ def main():
                         anom_state = 0
                     fq_hist.append(d["F"])
                     f_hs.write(f"{d['t']:.3f},{d['N']},{d['seq']},{d['C']},{d['T']},{d['F']},{d['A']},{d['S']},"
-                               f"{d['Z']},{d['D']},{d['R']},{d['hs_ms']:.3f},{d['lat_ms']:.3f}\n")
+                               f"{d['Z']},{d['D']},{d['R']},{d['hs_ms']:.3f},{d['lat_ms']:.3f},{'' if d['L'] is None else d['L']}\n")
                     f_hs.flush()
                     if not gui:
                         sm = anom_state
@@ -456,6 +456,25 @@ def main():
                      "pairs_dropped": res[-1]["D"], "frames_received": res[-1]["R"],
                      "anomaly_rate": float(np.mean([r["A"] for r in res])),
                      "speedup_vs_esp32": a.cpu_ms / float(np.median(hs))})
+        # số liệu cho kiểm tra kit mới (B1) và chạy dài (B4)
+        C = np.array([r["C"] for r in res]); T = np.array([r["T"] for r in res])
+        N = np.array([r["N"] for r in res])
+        summ.update({"C_min": int(C.min()), "C_max": int(C.max()), "T_min": int(T.min()), "T_max": int(T.max()),
+                     "T_minus_C_min": int((T - C).min()), "T_minus_C_max": int((T - C).max()),
+                     "pairs_S_nonzero": int(sum(r["S"] != 0 for r in res)),
+                     "N_gaps": int(np.count_nonzero((np.diff(N) & 0xFFFF) != 1)),   # N 16 bit, quay vòng
+                     "flags_on": int(sum(r["A"] for r in res))})
+        if all(r["L"] is not None for r in res):
+            # so cảnh báo L của FPGA với bộ lọc 5/7 tính lại trên PC từ cờ A (≥ 5 trong 7 thì bật, ≤ 1 thì tắt).
+            # FPGA còn nhớ cờ và trạng thái từ trước lúc mở script, nên lấy trạng thái L của kết quả thứ 6
+            # làm điểm xuất phát và so từ kết quả thứ 7 (lúc đó cửa sổ 7 cờ đã nằm trọn trong lần chạy).
+            st, hist, bad = (res[5]["L"] if len(res) > 5 else 0), [r["A"] for r in res[:6]], 0
+            for r in res[6:]:
+                hist = (hist + [r["A"]])[-7:]
+                st = 1 if (st == 0 and sum(hist) >= 5) else 0 if (st == 1 and sum(hist) <= 1) else st
+                bad += r["L"] != st
+            summ.update({"alarm57_on": int(sum(r["L"] for r in res)), "alarm57_compared": max(len(res) - 6, 0),
+                         "alarm57_mismatch": int(bad)})
     (run / "summary.json").write_text(json.dumps(summ, indent=2, ensure_ascii=False), encoding="utf-8")
     print(json.dumps(summ, indent=2, ensure_ascii=False))
     print(f"→ {run}")

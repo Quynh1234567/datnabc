@@ -1,0 +1,19 @@
+diff --git a/scripts/27_demo_monitor.py b/scripts/27_demo_monitor.py
+index 2950a68..d037040 100644
+--- a/scripts/27_demo_monitor.py
++++ b/scripts/27_demo_monitor.py
+@@ -456,6 +456,14 @@ def main():
+                      "pairs_dropped": res[-1]["D"], "frames_received": res[-1]["R"],
+                      "anomaly_rate": float(np.mean([r["A"] for r in res])),
+                      "speedup_vs_esp32": a.cpu_ms / float(np.median(hs))})
++        # số liệu cho kiểm tra kit mới (B1) và chạy dài (B4)
++        C = np.array([r["C"] for r in res]); T = np.array([r["T"] for r in res])
++        N = np.array([r["N"] for r in res])
++        summ.update({"C_min": int(C.min()), "C_max": int(C.max()), "T_min": int(T.min()), "T_max": int(T.max()),
++                     "T_minus_C_min": int((T - C).min()), "T_minus_C_max": int((T - C).max()),
++                     "pairs_S_nonzero": int(sum(r["S"] != 0 for r in res)),
++                     "N_gaps": int(np.count_nonzero((np.diff(N) & 0xFFFF) != 1)),   # N 16 bit, quay vòng
++                     "flags_on": int(sum(r["A"] for r in res))})
+     (run / "summary.json").write_text(json.dumps(summ, indent=2, ensure_ascii=False), encoding="utf-8")
+     print(json.dumps(summ, indent=2, ensure_ascii=False))
+     print(f"→ {run}")

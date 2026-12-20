@@ -25,6 +25,7 @@ import numpy as np  # noqa: E402
 from sklearn.metrics import roc_auc_score, roc_curve  # noqa: E402
 
 from ocsvm_fpga.cli import base_parser, setup  # noqa: E402
+from ocsvm_fpga.evaluation.metrics import bootstrap_auc_ci  # noqa: E402
 from ocsvm_fpga.models.base import AnomalyDetector  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -64,6 +65,8 @@ def main():
     ap.add_argument("--hold", type=float, default=0.3, help="phần cuối mỗi file normal dùng để hiệu chỉnh ngưỡng")
     ap.add_argument("--calib-pct", type=float, default=2.0, help="như launcher: ngưỡng = phân vị (100−p) của điểm bình thường")
     ap.add_argument("--no-video", action="store_true")
+    ap.add_argument("--boot", type=int, default=1000, help="số lần bootstrap cho KTC 95 %% của AUC (0 = bỏ qua)")
+    ap.add_argument("--block-s", type=float, default=10.0, help="độ dài khối (giây) khi bootstrap")
     args = ap.parse_args()
     cfg, src_out, log, _ = setup(args, "44_test_scene")
     sd = Path(args.scene_dir)
@@ -97,7 +100,13 @@ def main():
         sn = np.concatenate([v[~np.isnan(v)] for (g, _), v in sc.items() if g == "normal"])
         sa = np.concatenate([v[~np.isnan(v)] for (g, _), v in sc.items() if g == "abnormal"])
         y, s = np.r_[np.zeros(len(sn)), np.ones(len(sa))], np.r_[sn, sa]
+        # Chỉ 3 file test → lấy mẫu lại theo khối block_s giây trong từng file (cùng thứ tự với sn, sa ở trên)
+        t_of = {(g, p["name"]): p["t"] for g, parts in (("normal", tn), ("abnormal", ta)) for p in parts}
+        blk = np.concatenate([k * 100000 + (t_of[key][~np.isnan(v)] // args.block_s).astype(np.int64)
+                              for g in ("normal", "abnormal")
+                              for k, (key, v) in enumerate(sc.items()) if key[0] == g])
         r = {"n_sv": int(det.model.n_sv), "auc": float(roc_auc_score(y, s)), "roc": roc_curve(y, s)[:2],
+             "auc_ci95": bootstrap_auc_ci(y, s, blk, n_boot=args.boot) if args.boot else None,
              "thr_default": float(det.threshold), "thr_calib": thr_cal, "pairs_normal": len(sn), "pairs_abnormal": len(sa)}
         for tag, thr in (("default", det.threshold), ("calib", thr_cal)):
             per = {}
@@ -127,14 +136,16 @@ def main():
          f"Ngưỡng hiệu chỉnh: phân vị {100 - args.calib_pct:g} % điểm của {len(cal)} cặp bình thường "
          f"(30 % cuối các file data/scene/normal), giống nút Hiệu chỉnh trên launcher.", "",
          "## Tổng hợp", "",
-         "| Mô hình | SV | AUC test | Ngưỡng | Báo giả thô | Báo giả sau lọc 5/7 | Phát hiện thô | Phát hiện sau lọc 5/7 | File bất thường có báo động |",
-         "|---|---|---|---|---|---|---|---|---|"]
+         "| Mô hình | SV | AUC test | KTC 95 % | Ngưỡng | Báo giả thô | Báo giả sau lọc 5/7 | Phát hiện thô | Phát hiện sau lọc 5/7 | File bất thường có báo động |",
+         "|---|---|---|---|---|---|---|---|---|---|"]
     for m, r in res.items():
         for tag, lab in (("default", "mặc định"), ("calib", "hiệu chỉnh")):
-            L.append(f"| {m} | {r['n_sv']} | {r['auc']:.4f} | {lab} | {pc(r[f'{tag}_normal_raw'])} | "
+            ci = "–" if not r["auc_ci95"] else f"{r['auc_ci95'][0]:.4f}–{r['auc_ci95'][1]:.4f}"
+            L.append(f"| {m} | {r['n_sv']} | {r['auc']:.4f} | {ci} | {lab} | {pc(r[f'{tag}_normal_raw'])} | "
                      f"{pc(r[f'{tag}_normal_smooth'])} | {pc(r[f'{tag}_abnormal_raw'])} | {pc(r[f'{tag}_abnormal_smooth'])} | "
                      f"{r[f'{tag}_abnormal_files_alarm']}/{na} |")
-    L += ["", "- *Báo giả* = % cặp ảnh của file bình thường bị gắn cờ; *phát hiện* = % cặp của file bất thường được gắn cờ.",
+    L += ["", f"- *KTC 95 %*: bootstrap {args.boot} lần, lấy mẫu lại theo khối {args.block_s:g} s trong từng file.",
+          "- *Báo giả* = % cặp ảnh của file bình thường bị gắn cờ; *phát hiện* = % cặp của file bất thường được gắn cờ.",
           "- *Sau lọc 5/7*: như màn hình demo (đỏ khi ≥ 5 trong 7 kết quả gần nhất có cờ, về xanh khi ≤ 1).",
           "- *File bất thường có báo động*: số file bất thường mà màn hình demo có chuyển đỏ ít nhất một lần.",
           "", "## Từng file (mô hình mới, ngưỡng hiệu chỉnh)", "",

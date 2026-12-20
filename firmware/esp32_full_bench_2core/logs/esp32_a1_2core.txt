@@ -1,0 +1,34 @@
+#INFO bench=a1_2core chip=ESP32-S3 cores=2 cpu_mhz=240 case=case_01 n_iter=64 n_sv=114 repeat=5 main_core=0 worker_core=1 split=60
+BENCH impl=c_int var=1loi_flash mem=sram stage=iter us_min=879299 us_med=879299 us_max=879364
+BENCH impl=c_int var=1loi_flash mem=sram stage=chain us_min=900815 us_med=901353 us_max=901353
+CHECK var=1loi_flash mem=sram u_ok=1 v_ok=1 z_ok=1 f_ok=1 f_q=-1072890446 (Golden -1072890446)
+BENCH impl=c_int var=1loi_iram mem=sram stage=iter us_min=904087 us_med=904087 us_max=904090
+BENCH impl=c_int var=1loi_iram mem=sram stage=chain us_min=926139 us_med=926139 us_max=926142
+CHECK var=1loi_iram mem=sram u_ok=1 v_ok=1 z_ok=1 f_ok=1 f_q=-1072890446 (Golden -1072890446)
+BENCH impl=c_int var=2loi_iram mem=sram stage=iter us_min=594367 us_med=594367 us_max=594378
+WAIT mem=sram loi0_cho_ms=0.06 loi1_cho_ms=1.17 (lan do cuoi, 128 lan cho moi loi)
+BENCH impl=c_int var=2loi_iram mem=sram stage=chain us_min=616402 us_med=616402 us_max=616406
+CHECK var=2loi_iram mem=sram u_ok=1 v_ok=1 z_ok=1 f_ok=1 f_q=-1072890446 (Golden -1072890446)
+BENCH impl=c_int var=1loi_flash mem=psram stage=iter us_min=1181087 us_med=1181087 us_max=1181387
+BENCH impl=c_int var=1loi_flash mem=psram stage=chain us_min=1208811 us_med=1208811 us_max=1208912
+CHECK var=1loi_flash mem=psram u_ok=1 v_ok=1 z_ok=1 f_ok=1 f_q=-1072890446 (Golden -1072890446)
+BENCH impl=c_int var=1loi_iram mem=psram stage=iter us_min=1206223 us_med=1206305 us_max=1206305
+BENCH impl=c_int var=1loi_iram mem=psram stage=chain us_min=1234046 us_med=1234046 us_max=1234128
+CHECK var=1loi_iram mem=psram u_ok=1 v_ok=1 z_ok=1 f_ok=1 f_q=-1072890446 (Golden -1072890446)
+BENCH impl=c_int var=2loi_iram mem=psram stage=iter us_min=778465 us_med=778480 us_max=778480
+WAIT mem=psram loi0_cho_ms=0.26 loi1_cho_ms=2.09 (lan do cuoi, 128 lan cho moi loi)
+BENCH impl=c_int var=2loi_iram mem=psram stage=chain us_min=805923 us_med=805923 us_max=807555
+CHECK var=2loi_iram mem=psram u_ok=1 v_ok=1 z_ok=1 f_ok=1 f_q=-1072890446 (Golden -1072890446)
+
+=== TOM TAT A1 (trung vi 5 lan, ESP32-S3 240 MHz, N = 64 vong, ca case_01) ===
+mem    bien the       ITER ms   CHUOI ms x ITER/flash  x ITER/iram
+sram   1loi_flash      879.30     901.35        1.000        1.028
+sram   1loi_iram       904.09     926.14        0.973        1.000
+sram   2loi_iram       594.37     616.40        1.479        1.521
+psram  1loi_flash     1181.09    1208.81        1.000        1.021
+psram  1loi_iram      1206.31    1234.05        0.979        1.000
+psram  2loi_iram       778.48     805.92        1.517        1.550
+(don vi ms; CHUOI = DERIV + HS_ITER + FEAT + OC-SVM lien mach; 2 loi chi chia HS_ITER; x = lan nhanh hon)
+KET LUAN: khop tung bit voi FPGA/Golden: sram=DAT psram=DAT
+DONE
+I (57709) main_task: Returned from app_main(

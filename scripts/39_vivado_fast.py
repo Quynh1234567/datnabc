@@ -48,7 +48,9 @@ def p(x: Path) -> str:
     return x.resolve().as_posix()
 
 
-def sources(ban: str) -> list[Path]:
+def sources(ban: str, src_dir: str | None = None) -> list[Path]:
+    if src_dir:  # RTL cuối của project Gowin (mọi .v trừ khối đỉnh riêng của board)
+        return sorted(f for f in Path(src_dir).glob("*.v") if f.name != "hs_demo_top.v")
     rtl = ROOT / "rtl" / "src"
     s = []
     for f in HS_KEEP:
@@ -64,7 +66,7 @@ def build(args, out: Path, log):
     clk_hz = CLK[args.clk] if ban == "fast" else 54_000_000
     hs_dir, build_dir = out / "fpga" / "hs", ROOT / args.build
     sim = FAST / "sim"
-    srcs = sources(ban)
+    srcs = sources(ban, args.src)
     tbs = {"sys": sim / "tb_hs_system_fast.v", "rpll": sim / "gowin_rpll_sim.v", "sdm": sim / "sdram_model.v",
            "iter": ROOT / "rtl" / "sim" / "hs" / "tb_hs_iter.v", "deriv": ROOT / "rtl" / "sim" / "hs" / "tb_hs_deriv.v"}
     mems = {"LUT_FILE": hs_dir / "mem" / "log_lut.mem", "MEAN_FILE": hs_dir / "mem" / "scaler_mean_q.mem",
@@ -81,10 +83,10 @@ def build(args, out: Path, log):
                  "véc-tơ: 04_export_fpga.py rồi 15_export_rtl.py --lanes 8 (cùng --config).")
 
     name = "hs_fast" if ban == "fast" else "hs_goc"
-    vdir = out / ("vivado_fast" if ban == "fast" else "vivado_goc")
+    vdir = out / ("vivado_neg" if args.src else "vivado_fast" if ban == "fast" else "vivado_goc")
     vdir.mkdir(parents=True, exist_ok=True)
     proj = vdir / name
-    inc = f"[list {{{p(hs_dir)}}} {{{p(build_dir)}}}]"
+    inc = (f"[list {{{p(Path(args.src))}}}]" if args.src else f"[list {{{p(hs_dir)}}} {{{p(build_dir)}}}]")
     gen = f"CLK_HZ={clk_hz} " + " ".join(f'{k}="{p(v)}"' for k, v in mems.items())
     plus_case = f"-testplusarg CASE={p(case)}"
     mem_list = " ".join(p(m) for m in mems.values())
@@ -122,7 +124,7 @@ if {{[file exists $proj_dir/{name}.xpr]}} {{
     }}
     create_project {name} $proj_dir -part $part -force
     add_files -norecurse {{{" ".join(p(s) for s in srcs)}}}
-    add_files -norecurse {{{p(hs_dir / "hs_params.vh")} {p(build_dir / "ocsvm_params.vh")}}}
+    add_files -norecurse {{{p((Path(args.src) if args.src else hs_dir) / "hs_params.vh")} {p((Path(args.src) if args.src else build_dir) / "ocsvm_params.vh")}}}
     set_property include_dirs {inc} [get_filesets sources_1]
     set_property top hs_system_top [get_filesets sources_1]
 {simset("sim_1", tbs["sys"], "tb_hs_system_fast", gen, plus_case, [tbs["rpll"], tbs["sdm"]])}
@@ -206,7 +208,7 @@ puts "Xem Tcl Console: mốc thời gian, bảng 48 z, TOM TAT, dòng PASS/FAIL.
 
 
 def parse(args, out: Path, log):
-    vdir = out / ("vivado_fast" if args.ban == "fast" else "vivado_goc")
+    vdir = out / ("vivado_neg" if args.src else "vivado_fast" if args.ban == "fast" else "vivado_goc")
     logs = vdir / "logs"
     res, L = {}, [f"# Kiểm nghiệm Vivado xsim – bản {'rtl_fast' if args.ban == 'fast' else 'gốc rtl/src'}", ""]
     L += ["| Mô phỏng | Kết quả | Chi tiết |", "|---|---|---|"]
@@ -251,6 +253,7 @@ def main():
     ap = base_parser(__doc__)
     ap.add_argument("--clk", type=float, choices=[63.0, 64.8], default=63.0, help="MHz (bản fast)")
     ap.add_argument("--ban", choices=["fast", "goc"], default="fast", help="fast = rtl_fast; goc = rtl/src 54 MHz")
+    ap.add_argument("--src", default=None, help="thư mục src của project Gowin cuối (vd fpga_gowin/hs_scene_fast_LED_57_neg/src)")
     ap.add_argument("--case", default="case_01", help="ca IITB (thư mục trong outputs_hw/fpga/hs)")
     ap.add_argument("--build", default="rtl/build", help="thư mục ocsvm_params.vh + sv_lanes.mem")
     ap.add_argument("--part", default="xc7z020clg400-1", help="chip Xilinx cho project (chỉ để mô phỏng; không có thì tự chọn chip đã cài)")
